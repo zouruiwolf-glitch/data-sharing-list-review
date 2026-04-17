@@ -62,6 +62,8 @@ def detect_document_type(file_name: str) -> Tuple[str, str, Any]:
         return "", "4-data-share-primary-acceptance", PrimaryAcceptanceExtractor
     if "试运行" in file_name or "pilot-run" in lower_name:
         return "", "5-data-share-pilot-run", PilotRunExtractor
+    if "模拟" in file_name or "mock" in lower_name:
+        return "", "5-data-share-pilot-run", PilotRunExtractor
     return "", "", None
 
 
