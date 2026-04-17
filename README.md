@@ -150,7 +150,59 @@ python review.py --input "月度材料.zip" --style friendly --output-dir ./repo
 - 各文档独立报告（`xxx-审核报告.md/docx`）
 - `批量审核总览报告.md` — 含汇总表 + **跨文档共性问题分析**（高频字段统计 + LLM 归纳）
 
-### 4.5 配置 LLM（可选）
+### 4.5 接入 AI 智能体平台（MCP Server）
+
+v3.0 已内置 **MCP Server**（`mcp_server.py`），可直接接入 **小龙虾 OpenClaw / 阿里 CoPaw / Claude Desktop / Cursor** 等支持 MCP 协议的 AI 智能体平台。
+
+**提供的 MCP 工具：**
+
+| 工具名 | 功能 |
+|--------|------|
+| `review_document` | 单文档审核，返回 Markdown 报告 |
+| `review_batch` | 批量审核 ZIP 包，返回总览报告 + 各文档报告路径 |
+| `get_trend_report` | 基于历史记录生成趋势统计报告 |
+| `detect_document_type` | 根据文件名识别文档类型 |
+
+**配置示例（Claude Desktop）：**
+
+编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）或对应平台路径：
+
+```json
+{
+  "mcpServers": {
+    "data-sharing-review": {
+      "command": "python3",
+      "args": ["/absolute/path/to/mcp_server.py"]
+    }
+  }
+}
+```
+
+**配置示例（阿里 CoPaw / 小龙虾 OpenClaw）：**
+
+在对应平台的 MCP 配置或 Skills 配置中，添加：
+
+```yaml
+mcp:
+  servers:
+    data-sharing-review:
+      command: python3
+      args: [/absolute/path/to/mcp_server.py]
+```
+
+**使用方式（以 Claude 为例）：**
+
+配置完成后，在对话中直接说：
+
+```
+请帮我审核 /Users/xxx/附件1-5：数据共享清单（试运行环节）.docx，用 friendly 风格
+```
+
+AI 会自动调用 `review_document` 工具，在聊天窗口返回审核报告。
+
+> 💡 零外部依赖：MCP Server 使用纯 Python 标准库实现 JSON-RPC 2.0 over stdio，无需安装额外的 `mcp` SDK。
+
+### 4.6 配置 LLM（可选）
 
 v3.0 默认使用 `MockLLMClient`（离线运行，适合无网络/无 API Key 环境）。启用真实 LLM（Kimi / Moonshot / OpenAI 兼容）：
 
@@ -167,7 +219,7 @@ LLM 参与场景：
 - **L3 层**：语义判断（如"业务无关表识别"）
 - **批量分析**：跨文档共性问题归纳
 
-### 4.6 审核记录与趋势统计
+### 4.7 审核记录与趋势统计
 
 每次审核默认自动写入 `data/audit_logs.jsonl`。查看历史趋势：
 
@@ -179,7 +231,7 @@ python review.py --input dummy.docx --trend --output-dir ./reports
 python review.py --input "xxx.docx" --no-log
 ```
 
-### 4.7 运行测试
+### 4.8 运行测试
 
 ```bash
 make test
