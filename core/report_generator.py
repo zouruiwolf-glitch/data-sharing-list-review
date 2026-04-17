@@ -7,7 +7,8 @@ Markdown 审核报告生成器（v3.0 平台层）
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class ReportGenerator:
@@ -89,9 +90,9 @@ class ReportGenerator:
         if quality_report and quality_report.get("overall_score", 100) < 90:
             lines.extend(self._build_quality_section(quality_report))
         lines.extend(self._build_issue_section(issues, style="government"))
-        lines.extend(self._build_data_summary(extraction, issues))
+        lines.extend(self._build_data_summary(extraction, issues, style="government"))
         lines.extend(self._build_rectification(issues, style="government"))
-        lines.extend(self._build_checklist(issues, style="government"))
+        lines.extend(self._build_checklist(issues, style="government", extraction=extraction))
         lines.append("")
         lines.append(f"*依据：{extraction.get('document_type', '')}*")
         return "\n".join(lines)
@@ -105,9 +106,9 @@ class ReportGenerator:
         if quality_report and quality_report.get("overall_score", 100) < 90:
             lines.extend(self._build_quality_section(quality_report, style="friendly"))
         lines.extend(self._build_issue_section(issues, style="friendly"))
-        lines.extend(self._build_data_summary(extraction, issues))
+        lines.extend(self._build_data_summary(extraction, issues, style="friendly"))
         lines.extend(self._build_rectification(issues, style="friendly"))
-        lines.extend(self._build_checklist(issues, style="friendly"))
+        lines.extend(self._build_checklist(issues, style="friendly", extraction=extraction))
         lines.append("")
         lines.append(f"*如有疑问，请联系数据管理科。*")
         return "\n".join(lines)
@@ -121,9 +122,9 @@ class ReportGenerator:
         if quality_report:
             lines.extend(self._build_quality_section(quality_report, style="technical"))
         lines.extend(self._build_issue_section(issues, style="technical"))
-        lines.extend(self._build_data_summary(extraction, issues))
+        lines.extend(self._build_data_summary(extraction, issues, style="technical"))
         lines.extend(self._build_rectification(issues, style="technical"))
-        lines.extend(self._build_checklist(issues, style="technical"))
+        lines.extend(self._build_checklist(issues, style="technical", extraction=extraction))
         lines.append("")
         lines.append(f"*文档类型：{extraction.get('document_type', '')}*")
         return "\n".join(lines)
@@ -178,18 +179,38 @@ class ReportGenerator:
             if not items:
                 continue
             title, action = severity_map[sev]
-            lines.append(f"### {title}")
+            if style == "friendly":
+                friendly_title = {
+                    "high": "🚨 这些问题必须改，不改通不过",
+                    "medium": "💡 这些问题建议改，改了更容易通过",
+                    "low": "✅ 这些小问题可以改，锦上添花",
+                }[sev]
+                lines.append(f"### {friendly_title}")
+            else:
+                lines.append(f"### {title}")
             lines.append("")
-            lines.append("| # | 规则 | 字段 | 问题描述 | 修改建议 |")
-            lines.append("|:---:|:---|:---|:---|:---|")
+
+            if style == "technical":
+                lines.append("| # | 规则 | 字段 | 路径 | 层级 | 问题描述 | 当前值 | 修改建议 |")
+                lines.append("|:---:|:---|:---|:---|:---|:---|:---|:---|")
+            else:
+                lines.append("| # | 规则 | 字段 | 问题描述 | 修改建议 |")
+                lines.append("|:---:|:---|:---|:---|:---|")
+
             for idx, i in enumerate(items, 1):
                 rule_id = i.rule_id
                 field = i.field_name
                 desc = i.message
                 sugg = i.suggestion
+                if style == "friendly":
+                    desc = desc.replace("不能为空", "还没填呢").replace("必填", "必须填")
                 if style == "technical":
-                    desc = f"[{i.layer}] {desc} (值: `{i.value}`)"
-                lines.append(f"| {idx} | {rule_id} | {field} | {desc} | {sugg} |")
+                    path = i.field_path
+                    layer = i.layer
+                    value = f"`{i.value}`" if i.value is not None else "—"
+                    lines.append(f"| {idx} | {rule_id} | {field} | {path} | {layer} | {desc} | {value} | {sugg} |")
+                else:
+                    lines.append(f"| {idx} | {rule_id} | {field} | {desc} | {sugg} |")
             lines.append("")
         return lines
 
@@ -233,7 +254,7 @@ class ReportGenerator:
         lines.append("")
         return lines
 
-    def _build_data_summary(self, extraction: Dict[str, Any], issues: List[Any]) -> List[str]:
+    def _build_data_summary(self, extraction: Dict[str, Any], issues: List[Any], style: str = "government") -> List[str]:
         lines: List[str] = ["## 数据摘要", ""]
         lines.append("| 项目 | 内容 | 状态 |")
         lines.append("|:---|:---|:---|")
@@ -267,6 +288,17 @@ class ReportGenerator:
             lines.append(f"| 记录数 | {len(records)} 条 | ✅ |")
 
         lines.append("")
+
+        # technical 风格增加原始值详情
+        if style == "technical" and resources and primary.get("data_items"):
+            lines.append("### 数据项原始值（前5项）")
+            lines.append("")
+            lines.append("| 字段名 | 中文描述 | 类型 | 共享类型 | 备注 |")
+            lines.append("|:---|:---|:---|:---|:---|")
+            for item in primary.get("data_items", [])[:5]:
+                lines.append(f"| {item.get('data_item_en', '—')} | {item.get('data_item_cn', '—')} | {item.get('data_item_type', '—')} | {item.get('share_type', '—')} | {item.get('remarks', '—')} |")
+            lines.append("")
+
         lines.append("---")
         lines.append("")
         return lines
@@ -276,54 +308,88 @@ class ReportGenerator:
         groups = self._group_issues(issues)
         highs = groups.get("high", [])
         mediums = groups.get("medium", [])
+        all_issues = highs + mediums
 
-        if highs:
-            lines.append("### 🚨 立即整改")
+        if not all_issues:
+            lines.append("未发现需要整改的问题。" if style != "friendly" else "太棒了！这份材料没什么大问题，可以直接提交啦~ 🎉")
             lines.append("")
-            for idx, i in enumerate(highs, 1):
-                lines.append(f"**{idx}. {i.field_name}**")
-                lines.append(f"- 问题：{i.message}")
+            lines.append("---")
+            lines.append("")
+            return lines
+
+        if style == "friendly":
+            lines.append("👇 按下面的步骤改，很快就能通过：")
+            lines.append("")
+            for idx, i in enumerate(all_issues, 1):
+                lines.append(f"**第 {idx} 步：修改「{i.field_name}」**")
+                lines.append(f"- 😕 问题：{i.message}")
                 if i.suggestion:
-                    lines.append(f"- 建议：{i.suggestion}")
+                    lines.append(f"- ✅ 做法：{i.suggestion}")
                 if i.value is not None and str(i.value):
-                    lines.append(f"- 当前值：`{i.value}`")
+                    lines.append(f"- 📝 当前填的是：`{i.value}`")
+                    if i.suggestion and "例如" in i.suggestion:
+                        example = i.suggestion.split("例如")[-1].strip("：: ")
+                        lines.append(f"- 💡 参考写法：{example}")
                 lines.append("")
-
-        if mediums:
-            lines.append("### 💡 建议优化")
-            lines.append("")
-            for idx, i in enumerate(mediums, 1):
-                lines.append(f"**{idx}. {i.field_name}**")
-                lines.append(f"- 问题：{i.message}")
-                if i.suggestion:
-                    lines.append(f"- 建议：{i.suggestion}")
+        else:
+            if highs:
+                lines.append("### 🚨 立即整改")
                 lines.append("")
+                for idx, i in enumerate(highs, 1):
+                    lines.append(f"**{idx}. {i.field_name}**")
+                    lines.append(f"- 规则：{i.rule_id} [{i.layer}]")
+                    lines.append(f"- 路径：`{i.field_path}`")
+                    lines.append(f"- 问题：{i.message}")
+                    if i.suggestion:
+                        lines.append(f"- 建议：{i.suggestion}")
+                    if i.value is not None and str(i.value):
+                        lines.append(f"- 当前值：`{i.value}`")
+                    lines.append("")
 
-        if not highs and not mediums:
-            lines.append("未发现需要整改的问题。")
-            lines.append("")
+            if mediums:
+                lines.append("### 💡 建议优化")
+                lines.append("")
+                for idx, i in enumerate(mediums, 1):
+                    lines.append(f"**{idx}. {i.field_name}**")
+                    lines.append(f"- 规则：{i.rule_id} [{i.layer}]")
+                    lines.append(f"- 路径：`{i.field_path}`")
+                    lines.append(f"- 问题：{i.message}")
+                    if i.suggestion:
+                        lines.append(f"- 建议：{i.suggestion}")
+                    lines.append("")
 
         lines.append("---")
         lines.append("")
         return lines
 
-    def _build_checklist(self, issues: List[Any], style: str) -> List[str]:
+    def _build_checklist(self, issues: List[Any], style: str, extraction: Dict[str, Any]) -> List[str]:
         lines: List[str] = ["## 审核检查项", ""]
         lines.append("| 检查项 | 状态 |")
         lines.append("|:---|:---|")
 
-        # 按规则 ID 聚合状态
-        check_items = [
-            ("字段完整性（系统上线时间）", "5-1-1-1"),
-            ("字段完整性（数据资源摘要）", "5-1-1-3"),
-            ("字段完整性（目前数据量）", "5-1-1-4"),
-            ("字段完整性（数据项中文描述）", "5-1-1-5"),
-            ("数据增量合规性", "5-1-2-1"),
-            ("共享类型合规性", "5-1-2-4"),
-            ("敏感字段识别", "5-1-2-5"),
-        ]
-
+        doc_type = extraction.get("document_type", "")
         failed_ids = {i.rule_id for i in issues}
+
+        # 尝试加载对应规则文件，列出所有规则状态
+        rules_path = Path(__file__).resolve().parent.parent / "rules" / f"{doc_type}.json"
+        check_items: List[Tuple[str, str]] = []
+        if rules_path.exists():
+            import json
+            try:
+                with rules_path.open("r", encoding="utf-8") as f:
+                    rules_data = json.load(f)
+                for rule in rules_data.get("rules", []):
+                    if not rule.get("enabled", True):
+                        continue
+                    check_items.append((rule.get("name", rule.get("id", "")), rule.get("id", "")))
+            except Exception:
+                pass
+
+        # 如果加载失败，回退到从 issues 中提取
+        if not check_items:
+            for i in issues:
+                check_items.append((i.rule_name, i.rule_id))
+
         for name, rid in check_items:
             status = "🔴 不通过" if rid in failed_ids else "✅ 通过"
             lines.append(f"| {name} | {status} |")
