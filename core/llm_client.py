@@ -1,5 +1,5 @@
 """
-LLM 客户端（v3.0 平台层）
+LLM 客户端（v3.1 平台层）
 
 为规则引擎 L2/L3 层提供语义判断能力。
 支持 OpenAI 兼容 API（Kimi、Moonshot、OpenAI 等），纯标准库实现，无外部依赖。

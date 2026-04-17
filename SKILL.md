@@ -19,12 +19,12 @@ metadata: {"clawdbot":{"emoji":"📋"}}
 
 项目目录使用以下约定：
 
-- `core/`：v3.0 平台层核心模块（解析器、规则引擎、报告生成器、LLM 客户端）；
-- `extractors/`：v3.0 提取器插件层，5 个文档类型各一个提取器；
-- `rules/`：v3.0 结构化规则配置（JSON），规则引擎直接执行；
+- `core/`：v3.1 平台层核心模块（解析器、规则引擎、报告生成器、LLM 客户端、批量分析、审核记录持久化）；
+- `extractors/`：v3.1 提取器插件层，5 个文档类型各一个提取器；
+- `rules/`：v3.1 结构化规则配置（JSON），规则引擎直接执行；
 - `templates/`：报告风格模板（government/friendly/technical）；
 - `tests/`：自动化测试用例；
-- `review.py`：v3.0 统一执行入口，支持单文件/批量审核；
+- `review.py`：v3.1 统一执行入口，支持单文件/批量审核/趋势统计；
 - `refrences/`：自然语言审核要点文档（Markdown），供人工阅读参考；
 - `scripts/`：v2.5 原始提取脚本（兼容保留）；
 - `SKILL.md`：Skill 主说明文件（当前文件）。
@@ -501,7 +501,7 @@ def _validate_json_output(data: Dict) -> str:
 
 ## 8. 版本状态
 
-当前系统已升级到 **v3.0**，核心能力已闭环：
+当前系统已升级到 **v3.1**，核心能力已闭环：
 
 - ✅ 5 个提取器全部迁移到 `extractors/`，基于 `core/parser.py` 统一解析
 - ✅ 规则引擎（L1/L2/L3 三层模型）已落地，`core/rule_engine.py` 可独立运行

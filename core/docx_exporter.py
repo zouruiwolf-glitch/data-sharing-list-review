@@ -1,5 +1,5 @@
 """
-Word 导出封装（v3.0 平台层）
+Word 导出封装（v3.1 平台层）
 
 复用 scripts/md_to_docx_enhanced.py，提供简单的函数级接口。
 """

@@ -1,5 +1,5 @@
 """
-Markdown 审核报告生成器（v3.0 平台层）
+Markdown 审核报告生成器（v3.1 平台层）
 
 支持三种风格：government（正式）、friendly（友好）、technical（技术）。
 纯 Python 实现，无外部模板依赖。

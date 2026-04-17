@@ -1,7 +1,7 @@
 """
-数据提取质量检查（v3.0 平台层）
+数据提取质量检查（v3.1 平台层）
 
-适配 v3.0 统一 schema，为 review.py 提供提取质量评估。
+适配 v3.1 统一 schema，为 review.py 提供提取质量评估。
 """
 
 from __future__ import annotations

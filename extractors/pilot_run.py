@@ -1,5 +1,5 @@
 """
-附件1-5：数据共享清单（试运行环节）提取器（v3.0）
+附件1-5：数据共享清单（试运行环节）提取器（v3.1）
 
 复用并整理了 scripts/5-data-share-pilot-run.py 的提取逻辑，
 适配 BaseExtractor + DocxParser 架构。
