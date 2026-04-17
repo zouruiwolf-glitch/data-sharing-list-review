@@ -23,13 +23,14 @@ class ReportGenerator:
         extraction: Dict[str, Any],
         issues: List[Any],
         style: str = "government",
+        quality_report: Optional[Dict[str, Any]] = None,
     ) -> str:
         style = style.lower()
         if style == "friendly":
-            return self._generate_friendly(extraction, issues)
+            return self._generate_friendly(extraction, issues, quality_report)
         if style == "technical":
-            return self._generate_technical(extraction, issues)
-        return self._generate_government(extraction, issues)
+            return self._generate_technical(extraction, issues, quality_report)
+        return self._generate_government(extraction, issues, quality_report)
 
     # ------------------------------------------------------------------
     # 公共辅助方法
@@ -82,23 +83,27 @@ class ReportGenerator:
     # ------------------------------------------------------------------
     # Government 风格：正式公文
     # ------------------------------------------------------------------
-    def _generate_government(self, extraction: Dict[str, Any], issues: List[Any]) -> str:
+    def _generate_government(self, extraction: Dict[str, Any], issues: List[Any], quality_report: Optional[Dict[str, Any]]) -> str:
         lines: List[str] = ["# 数据共享清单审核报告", ""]
-        lines.extend(self._build_conclusion_section(extraction, issues))
+        lines.extend(self._build_conclusion_section(extraction, issues, quality_report))
+        if quality_report and quality_report.get("overall_score", 100) < 90:
+            lines.extend(self._build_quality_section(quality_report))
         lines.extend(self._build_issue_section(issues, style="government"))
         lines.extend(self._build_data_summary(extraction, issues))
         lines.extend(self._build_rectification(issues, style="government"))
         lines.extend(self._build_checklist(issues, style="government"))
         lines.append("")
-        lines.append(f"*审核时间：{extraction.get('meta', {}).get('extracted_at', '—')} | 依据：{extraction.get('document_type', '')}*")
+        lines.append(f"*依据：{extraction.get('document_type', '')}*")
         return "\n".join(lines)
 
     # ------------------------------------------------------------------
     # Friendly 风格：通俗易懂
     # ------------------------------------------------------------------
-    def _generate_friendly(self, extraction: Dict[str, Any], issues: List[Any]) -> str:
+    def _generate_friendly(self, extraction: Dict[str, Any], issues: List[Any], quality_report: Optional[Dict[str, Any]]) -> str:
         lines: List[str] = ["# 数据共享清单审核报告", ""]
-        lines.extend(self._build_conclusion_section(extraction, issues))
+        lines.extend(self._build_conclusion_section(extraction, issues, quality_report))
+        if quality_report and quality_report.get("overall_score", 100) < 90:
+            lines.extend(self._build_quality_section(quality_report, style="friendly"))
         lines.extend(self._build_issue_section(issues, style="friendly"))
         lines.extend(self._build_data_summary(extraction, issues))
         lines.extend(self._build_rectification(issues, style="friendly"))
@@ -110,9 +115,11 @@ class ReportGenerator:
     # ------------------------------------------------------------------
     # Technical 风格：精确技术
     # ------------------------------------------------------------------
-    def _generate_technical(self, extraction: Dict[str, Any], issues: List[Any]) -> str:
+    def _generate_technical(self, extraction: Dict[str, Any], issues: List[Any], quality_report: Optional[Dict[str, Any]]) -> str:
         lines: List[str] = ["# 数据共享清单审核报告（技术版）", ""]
-        lines.extend(self._build_conclusion_section(extraction, issues))
+        lines.extend(self._build_conclusion_section(extraction, issues, quality_report))
+        if quality_report:
+            lines.extend(self._build_quality_section(quality_report, style="technical"))
         lines.extend(self._build_issue_section(issues, style="technical"))
         lines.extend(self._build_data_summary(extraction, issues))
         lines.extend(self._build_rectification(issues, style="technical"))
@@ -124,19 +131,22 @@ class ReportGenerator:
     # ------------------------------------------------------------------
     # 报告各章节构造
     # ------------------------------------------------------------------
-    def _build_conclusion_section(self, extraction: Dict[str, Any], issues: List[Any]) -> List[str]:
+    def _build_conclusion_section(self, extraction: Dict[str, Any], issues: List[Any], quality_report: Optional[Dict[str, Any]] = None) -> List[str]:
         conclusion = self._conclusion_from_issues(issues)
         groups = self._group_issues(issues)
         h, m, l = len(groups["high"]), len(groups["medium"]), len(groups["low"])
         score = self._quality_score(extraction)
         label = self._quality_label(score)
 
+        q_score = quality_report.get("overall_score", 100) if quality_report else 100
+        q_label = self._quality_label(q_score)
+
         lines = [
             "## 审核结论",
             "",
-            "| **总体结论** | **问题统计** | **数据质量** |",
+            "| **总体结论** | **问题统计** | **提取质量** |",
             "|:---:|:---:|:---:|",
-            f"| **{conclusion}** | 🔴高{h} / 🟡中{m} / 🟢低{l} | ⭐{score}/100 {label} |",
+            f"| **{conclusion}** | 🔴高{h} / 🟡中{m} / 🟢低{l} | ⭐{q_score}/100 {q_label} |",
             "",
         ]
 
@@ -181,6 +191,46 @@ class ReportGenerator:
                     desc = f"[{i.layer}] {desc} (值: `{i.value}`)"
                 lines.append(f"| {idx} | {rule_id} | {field} | {desc} | {sugg} |")
             lines.append("")
+        return lines
+
+    def _build_quality_section(self, quality_report: Dict[str, Any], style: str = "government") -> List[str]:
+        score = quality_report.get("overall_score", 100)
+        label = self._quality_label(score)
+        emoji = "✅" if score >= 90 else "✓" if score >= 70 else "⚠️" if score >= 50 else "❌"
+
+        lines = [
+            "## 数据提取质量说明",
+            "",
+            f"- **提取质量评分**：{emoji} {score}/100（{label}）",
+        ]
+
+        if style == "technical":
+            lines.append("- **检查项明细**：")
+            for check in quality_report.get("checks", []):
+                status = "✅" if check["passed"] else "❌"
+                lines.append(f"  - {status} {check['name']}: {check['details']}")
+        else:
+            failed_checks = [c for c in quality_report.get("checks", []) if not c["passed"]]
+            if failed_checks:
+                lines.append("- **未通过检查项**：")
+                for check in failed_checks:
+                    lines.append(f"  - ❌ {check['name']}: {check['details']}")
+
+        warnings = quality_report.get("warnings", [])
+        if warnings:
+            lines.append("- **质量警告**：")
+            for w in warnings[:3]:
+                lines.append(f"  - {w}")
+
+        field_issues = quality_report.get("field_issues", [])
+        if field_issues:
+            high_issues = [i for i in field_issues if i.get("severity") == "high"]
+            if high_issues:
+                lines.append(f"- **可疑提取项**：{len(high_issues)} 个字段可能存在提取异常，建议人工复核")
+
+        lines.append("")
+        lines.append("---")
+        lines.append("")
         return lines
 
     def _build_data_summary(self, extraction: Dict[str, Any], issues: List[Any]) -> List[str]:

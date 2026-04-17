@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Tuple
 from core.docx_exporter import markdown_to_docx
 from core.llm_client import BaseLLMClient, create_llm_client
 from core.parser import DocxParser
+from core.quality_checker import check_extraction_quality
 from core.report_generator import ReportGenerator
 from core.rule_engine import Issue, RuleEngine
 from extractors.pilot_run import PilotRunExtractor
@@ -77,20 +78,24 @@ def review_single(docx_path: Path, style: str = "government", llm_client: Option
     extractor = extractor_cls(parser)
     extraction = extractor.to_dict(extractor.extract())
 
-    # 2. 规则引擎
+    # 2. 提取质量检查
+    quality_report = check_extraction_quality(extraction)
+
+    # 3. 规则引擎
     rules_path = Path(__file__).resolve().parent / "rules" / f"{doc_type}.json"
     engine = RuleEngine(rules_path, llm_client=llm_client)
     issues = engine.execute(extraction)
 
-    # 3. 报告生成
+    # 4. 报告生成
     generator = ReportGenerator()
-    md_content = generator.generate(extraction, issues, style=style)
+    md_content = generator.generate(extraction, issues, style=style, quality_report=quality_report)
 
     return {
         "doc_type": doc_type,
         "file_name": docx_path.name,
         "extraction": extraction,
         "issues": issues,
+        "quality_report": quality_report,
         "md_content": md_content,
         "conclusion": generator._conclusion_from_issues(issues),
     }
