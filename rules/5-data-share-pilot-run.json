@@ -1,0 +1,236 @@
+{
+  "document_type": "5-data-share-pilot-run",
+  "version": "1.0",
+  "updated": "2026-04-17",
+  "rules": [
+    {
+      "id": "5-1-1-1",
+      "name": "系统上线时间必填",
+      "layer": "L1",
+      "type": "required",
+      "field_path": "system_info.system_launch_time",
+      "field_name": "系统上线时间",
+      "severity": "high",
+      "message": "系统上线时间为必填项",
+      "suggestion": "请填写系统实际上线时间，例如：2023年12月",
+      "enabled": true
+    },
+    {
+      "id": "5-1-1-2",
+      "name": "上线时间不得为斜杠",
+      "layer": "L1",
+      "type": "format",
+      "field_path": "system_info.system_launch_time",
+      "field_name": "系统上线时间",
+      "format": "not_only_slash",
+      "severity": "high",
+      "message": "系统上线时间填写为“/”，无法识别实际上线时间",
+      "suggestion": "请填写具体上线时间，例如：2023年12月",
+      "enabled": true
+    },
+    {
+      "id": "5-1-1-3",
+      "name": "数据资源摘要必填",
+      "layer": "L1",
+      "type": "required",
+      "field_path": "data_resources[].resource_summary",
+      "field_name": "数据资源摘要",
+      "severity": "high",
+      "message": "数据资源摘要未填写，无法了解资源用途",
+      "suggestion": "请简要描述该数据资源的应用场景和解决的问题",
+      "enabled": true
+    },
+    {
+      "id": "5-1-1-4",
+      "name": "目前数据量必填",
+      "layer": "L1",
+      "type": "required",
+      "field_path": "data_resources[].current_data_volume",
+      "field_name": "目前数据量",
+      "severity": "high",
+      "message": "目前数据量为必填项",
+      "suggestion": "请填写当前数据量，例如：104448 或 约10万条",
+      "enabled": true
+    },
+    {
+      "id": "5-1-1-5",
+      "name": "数据项中文描述必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "data_resources[].data_items[].data_item_cn",
+      "field_name": "数据项中文描述",
+      "severity": "high",
+      "message": "数据项中文描述不能为空",
+      "suggestion": "请补充对应的中文描述，例如：住户姓名",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-1",
+      "name": "数据增量必填（大数据量）",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "data_resources[].data_increment",
+      "field_name": "数据增量",
+      "conditions": [
+        {"field_path": "current_data_volume", "operator": "gt", "value": 10000},
+        {"field_path": "update_frequency", "operator": "ne", "value": "静态"}
+      ],
+      "exception": {"field_path": "update_frequency", "operator": "eq", "value": "全量更新"},
+      "severity": "high",
+      "message": "数据量超10000且持续更新，数据增量必填",
+      "suggestion": "请填写增量说明，例如：日均新增约30条、每周增量约5-8万条",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-2",
+      "name": "数据增量不得仅填纯数字",
+      "layer": "L1",
+      "type": "conditional_format",
+      "field_path": "data_resources[].data_increment",
+      "field_name": "数据增量",
+      "format": "not_pure_number",
+      "conditions": [
+        {"field_path": "current_data_volume", "operator": "gt", "value": 0}
+      ],
+      "severity": "medium",
+      "message": "数据增量仅填写纯数字，无法理解增量含义",
+      "suggestion": "请填写增量说明，例如：日均新增约5000条、按业务发生实时新增",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-3a",
+      "name": "数据项中文描述不得与英文名完全一致",
+      "layer": "L1",
+      "type": "not_equal",
+      "field_path": "data_resources[].data_items[].data_item_cn",
+      "compare_path": "data_resources[].data_items[].data_item_en",
+      "field_name": "数据项中文描述",
+      "severity": "high",
+      "message": "数据项中文描述与英文字段名完全一致",
+      "suggestion": "请补充业务语义明确的中文描述，例如：住户姓名（而非 NAME）",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-4",
+      "name": "共享类型为“不予共享”时需提供法律依据",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "data_resources[].data_items[].remarks",
+      "field_name": "备注（法律依据）",
+      "conditions": [
+        {"field_path": "share_type", "operator": "eq", "value": "不予共享"}
+      ],
+      "severity": "high",
+      "message": "共享类型为“不予共享”时，必须提供相应法律依据",
+      "suggestion": "请在备注栏注明法律依据，或改为“有条件共享”",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-6a",
+      "name": "数据量应为正整数",
+      "layer": "L1",
+      "type": "format",
+      "field_path": "data_resources[].current_data_volume",
+      "field_name": "目前数据量",
+      "format": "positive_integer",
+      "severity": "high",
+      "message": "目前数据量格式不正确，应为正整数或合理范围",
+      "suggestion": "请填写正整数，例如：104448",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-6b",
+      "name": "数据量不得为负数",
+      "layer": "L1",
+      "type": "range",
+      "field_path": "data_resources[].current_data_volume",
+      "field_name": "目前数据量",
+      "operator": "gte",
+      "value": 0,
+      "severity": "high",
+      "message": "目前数据量不得为负数",
+      "suggestion": "请检查并修正为实际数据量",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-7a",
+      "name": "数据资源名称不宜超过100字符",
+      "layer": "L1",
+      "type": "regex",
+      "field_path": "data_resources[].resource_name_cn",
+      "field_name": "数据资源名称",
+      "pattern": "^.{1,100}$",
+      "severity": "medium",
+      "message": "数据资源名称超过100字符，影响可读性",
+      "suggestion": "建议精简名称，突出核心业务含义",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-7b",
+      "name": "数据资源摘要不宜超过500字符",
+      "layer": "L1",
+      "type": "regex",
+      "field_path": "data_resources[].resource_summary",
+      "field_name": "数据资源摘要",
+      "pattern": "^.{0,500}$",
+      "severity": "medium",
+      "message": "数据资源摘要超过500字符，影响可读性",
+      "suggestion": "建议精简摘要，保留核心业务场景描述",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-7c",
+      "name": "数据项中文描述不宜超过200字符",
+      "layer": "L1",
+      "type": "regex",
+      "field_path": "data_resources[].data_items[].data_item_cn",
+      "field_name": "数据项中文描述",
+      "pattern": "^.{1,200}$",
+      "severity": "medium",
+      "message": "数据项中文描述超过200字符，影响可读性",
+      "suggestion": "建议精简描述，突出字段业务含义",
+      "enabled": true
+    },
+    {
+      "id": "5-1-3-2",
+      "name": "目前数据量为0的表需备注说明",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "data_resources[].remarks",
+      "field_name": "备注",
+      "conditions": [
+        {"field_path": "current_data_volume", "operator": "eq", "value": 0}
+      ],
+      "severity": "high",
+      "message": "目前数据量为0的表，需在文件中备注说明业务价值",
+      "suggestion": "请在备注栏说明该表的业务价值，或确认无用后移除",
+      "enabled": true
+    },
+    {
+      "id": "5-1-2-5",
+      "name": "敏感字段识别",
+      "layer": "L2",
+      "type": "sensitive_keyword",
+      "field_path": "data_resources[].data_items[].data_item_en",
+      "field_name": "数据项英文名",
+      "keywords": ["ID_CARD", "身份证", "PHONE", "MOBILE", "手机号", "BANK_CARD", "银行卡", "ACCOUNT", "ADDRESS", "地址", "FINGERPRINT", "指纹", "FACE", "人脸", "DNA"],
+      "severity": "medium",
+      "message": "检测到可能的敏感字段，建议确认是否已脱敏标注或采取保护措施",
+      "suggestion": "若为敏感字段，请在备注栏标注脱敏规则，例如：@Sensitive(type=ID_CARD)",
+      "enabled": true
+    },
+    {
+      "id": "5-1-3-1",
+      "name": "业务无关表识别",
+      "layer": "L3",
+      "type": "semantic_check",
+      "field_path": "data_resources[].resource_name_cn",
+      "field_name": "数据资源名称",
+      "prompt": "判断以下数据资源名称是否为业务无关表（如日志表、配置表、临时表）。如果是，说明原因；如果不是，返回通过。",
+      "severity": "medium",
+      "message": "该数据资源名称疑似业务无关表，建议确认是否应纳入共享清单",
+      "suggestion": "业务无关表（如 sys_config、log_operation）不应纳入共享清单，建议移除",
+      "enabled": true
+    }
+  ]
+}

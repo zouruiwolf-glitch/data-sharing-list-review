@@ -1,0 +1,252 @@
+{
+  "document_type": "4-data-share-primary-acceptance",
+  "version": "1.0",
+  "updated": "2026-04-17",
+  "rules": [
+    {
+      "id": "4-1-1",
+      "name": "序号必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].serial_no",
+      "field_name": "序号",
+      "severity": "high",
+      "message": "序号不能为空",
+      "suggestion": "请补充序号",
+      "enabled": true
+    },
+    {
+      "id": "4-1-2",
+      "name": "数据资源分类必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].data_resource_category",
+      "field_name": "数据资源分类",
+      "severity": "high",
+      "message": "数据资源分类不能为空",
+      "suggestion": "请填写数据资源分类：基础数据类、主题数据类、业务数据类",
+      "enabled": true
+    },
+    {
+      "id": "4-1-3",
+      "name": "数据资源名称必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].data_resource_name",
+      "field_name": "数据资源名称",
+      "severity": "high",
+      "message": "数据资源名称不能为空",
+      "suggestion": "请填写数据资源名称",
+      "enabled": true
+    },
+    {
+      "id": "4-1-4",
+      "name": "数据资源摘要必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].data_resource_summary",
+      "field_name": "数据资源摘要",
+      "severity": "high",
+      "message": "数据资源摘要不能为空",
+      "suggestion": "请简要描述该数据资源的应用场景",
+      "enabled": true
+    },
+    {
+      "id": "4-1-5",
+      "name": "数据资源技术类型必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].data_resource_tech_type",
+      "field_name": "数据资源技术类型",
+      "severity": "high",
+      "message": "数据资源技术类型不能为空",
+      "suggestion": "请填写数据资源技术类型：库表、接口",
+      "enabled": true
+    },
+    {
+      "id": "4-1-6",
+      "name": "数据项属性必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].data_item_attribute",
+      "field_name": "数据项属性",
+      "severity": "high",
+      "message": "数据项属性不能为空",
+      "suggestion": "请填写数据项属性（字段名）",
+      "enabled": true
+    },
+    {
+      "id": "4-1-7",
+      "name": "数据项类型必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].data_item_type",
+      "field_name": "数据项类型",
+      "severity": "high",
+      "message": "数据项类型不能为空",
+      "suggestion": "请填写数据项类型：字符型、数值型、逻辑型",
+      "enabled": true
+    },
+    {
+      "id": "4-1-8",
+      "name": "共享类型必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].share_type",
+      "field_name": "共享类型",
+      "severity": "high",
+      "message": "共享类型不能为空",
+      "suggestion": "请选择共享类型：无条件共享、有条件共享、不予共享",
+      "enabled": true
+    },
+    {
+      "id": "4-1-9",
+      "name": "开放类型必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].open_type",
+      "field_name": "开放类型",
+      "severity": "high",
+      "message": "开放类型不能为空",
+      "suggestion": "请选择开放类型：无条件开放、有条件开放、不予开放",
+      "enabled": true
+    },
+    {
+      "id": "4-1-10",
+      "name": "更新周期必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].update_cycle",
+      "field_name": "更新周期",
+      "severity": "high",
+      "message": "更新周期不能为空",
+      "suggestion": "请填写更新周期，例如：实时、日、周、月、年",
+      "enabled": true
+    },
+    {
+      "id": "4-2-1",
+      "name": "有条件共享需填写共享条件",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "records[].share_condition",
+      "field_name": "共享条件",
+      "conditions": [
+        {"field_path": "share_type", "operator": "eq", "value": "有条件共享"}
+      ],
+      "severity": "high",
+      "message": "共享类型为“有条件共享”时，必须填写共享条件及法律依据",
+      "suggestion": "请在共享条件栏注明具体条件及法律法规依据",
+      "enabled": true
+    },
+    {
+      "id": "4-2-2",
+      "name": "不予共享需填写共享条件",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "records[].share_condition",
+      "field_name": "共享条件",
+      "conditions": [
+        {"field_path": "share_type", "operator": "eq", "value": "不予共享"}
+      ],
+      "severity": "high",
+      "message": "共享类型为“不予共享”时，必须提供相应法律依据",
+      "suggestion": "请在共享条件栏注明法律依据",
+      "enabled": true
+    },
+    {
+      "id": "4-2-3",
+      "name": "有条件开放需填写开放条件",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "records[].open_condition",
+      "field_name": "开放条件",
+      "conditions": [
+        {"field_path": "open_type", "operator": "eq", "value": "有条件开放"}
+      ],
+      "severity": "high",
+      "message": "开放类型为“有条件开放”时，必须填写开放条件及法律依据",
+      "suggestion": "请在开放条件栏注明具体条件及法律法规依据",
+      "enabled": true
+    },
+    {
+      "id": "4-2-4",
+      "name": "不予开放需填写开放条件",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "records[].open_condition",
+      "field_name": "开放条件",
+      "conditions": [
+        {"field_path": "open_type", "operator": "eq", "value": "不予开放"}
+      ],
+      "severity": "high",
+      "message": "开放类型为“不予开放”时，必须提供相应法律依据",
+      "suggestion": "请在开放条件栏注明法律依据",
+      "enabled": true
+    },
+    {
+      "id": "4-3-1",
+      "name": "数据资源分类枚举值检查",
+      "layer": "L1",
+      "type": "enum",
+      "field_path": "records[].data_resource_category",
+      "field_name": "数据资源分类",
+      "values": ["基础数据类", "主题数据类", "业务数据类"],
+      "severity": "medium",
+      "message": "数据资源分类填写错误",
+      "suggestion": "请选择：基础数据类、主题数据类、业务数据类",
+      "enabled": true
+    },
+    {
+      "id": "4-3-2",
+      "name": "数据资源技术类型枚举值检查",
+      "layer": "L1",
+      "type": "enum",
+      "field_path": "records[].data_resource_tech_type",
+      "field_name": "数据资源技术类型",
+      "values": ["库表", "接口"],
+      "severity": "medium",
+      "message": "数据资源技术类型填写错误",
+      "suggestion": "请选择：库表、接口",
+      "enabled": true
+    },
+    {
+      "id": "4-3-3",
+      "name": "数据项类型枚举值检查",
+      "layer": "L1",
+      "type": "enum",
+      "field_path": "records[].data_item_type",
+      "field_name": "数据项类型",
+      "values": ["字符型", "数值型", "逻辑型"],
+      "severity": "medium",
+      "message": "数据项类型填写错误",
+      "suggestion": "请选择：字符型、数值型、逻辑型",
+      "enabled": true
+    },
+    {
+      "id": "4-3-4",
+      "name": "共享类型枚举值检查",
+      "layer": "L1",
+      "type": "enum",
+      "field_path": "records[].share_type",
+      "field_name": "共享类型",
+      "values": ["无条件共享", "有条件共享", "不予共享"],
+      "severity": "medium",
+      "message": "共享类型填写错误",
+      "suggestion": "请选择：无条件共享、有条件共享、不予共享",
+      "enabled": true
+    },
+    {
+      "id": "4-3-5",
+      "name": "开放类型枚举值检查",
+      "layer": "L1",
+      "type": "enum",
+      "field_path": "records[].open_type",
+      "field_name": "开放类型",
+      "values": ["无条件开放", "有条件开放", "不予开放"],
+      "severity": "medium",
+      "message": "开放类型填写错误",
+      "suggestion": "请选择：无条件开放、有条件开放、不予开放",
+      "enabled": true
+    }
+  ]
+}

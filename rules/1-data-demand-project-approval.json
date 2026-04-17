@@ -1,0 +1,71 @@
+{
+  "document_type": "1-data-demand-project-approval",
+  "version": "1.0",
+  "updated": "2026-04-17",
+  "rules": [
+    {
+      "id": "1-1-1",
+      "name": "序号必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].serial_no",
+      "field_name": "序号",
+      "severity": "high",
+      "message": "序号不能为空",
+      "suggestion": "请补充序号",
+      "enabled": true
+    },
+    {
+      "id": "1-1-2",
+      "name": "来源方式必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].source_method",
+      "field_name": "来源方式",
+      "severity": "high",
+      "message": "来源方式不能为空",
+      "suggestion": "请选择来源方式：共享、采集、采购",
+      "enabled": true
+    },
+    {
+      "id": "1-1-3",
+      "name": "所需数据资源名称必填",
+      "layer": "L1",
+      "type": "item_required",
+      "field_path": "records[].required_data_resource_name",
+      "field_name": "所需数据资源名称",
+      "severity": "high",
+      "message": "所需数据资源名称不能为空",
+      "suggestion": "请填写所需数据资源名称，例如：教育部_高等学历信息",
+      "enabled": true
+    },
+    {
+      "id": "1-1-4",
+      "name": "共享方式需明确来源部门",
+      "layer": "L1",
+      "type": "conditional_required",
+      "field_path": "records[].data_resource_source_department",
+      "field_name": "数据资源来源部门",
+      "conditions": [
+        {"field_path": "source_method", "operator": "eq", "value": "共享"}
+      ],
+      "severity": "high",
+      "message": "通过共享方式获取的数据资源，应说明来源单位和业务系统",
+      "suggestion": "请填写数据资源来源部门",
+      "enabled": true
+    },
+    {
+      "id": "1-1-5",
+      "name": "来源方式枚举值检查",
+      "layer": "L1",
+      "type": "enum",
+      "field_path": "records[].source_method",
+      "field_name": "来源方式",
+      "values": ["共享", "采集", "采购"],
+      "severity": "high",
+      "message": "来源方式填写错误，有效值为：共享、采集、采购",
+      "suggestion": "请从“共享、采集、采购”中选择一项填写",
+      "enabled": true
+    }
+  ]
+}
