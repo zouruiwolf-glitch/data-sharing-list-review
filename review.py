@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from core.docx_exporter import markdown_to_docx
+from core.llm_client import BaseLLMClient, create_llm_client
 from core.parser import DocxParser
 from core.report_generator import ReportGenerator
 from core.rule_engine import Issue, RuleEngine
@@ -61,7 +62,7 @@ def detect_document_type(file_name: str) -> Tuple[str, str, Any]:
     return "", "", None
 
 
-def review_single(docx_path: Path, style: str = "government") -> Dict[str, Any]:
+def review_single(docx_path: Path, style: str = "government", llm_client: Optional[BaseLLMClient] = None) -> Dict[str, Any]:
     """单文档审核流程。"""
     keyword, doc_type, extractor_cls = detect_document_type(docx_path.name)
 
@@ -78,7 +79,7 @@ def review_single(docx_path: Path, style: str = "government") -> Dict[str, Any]:
 
     # 2. 规则引擎
     rules_path = Path(__file__).resolve().parent / "rules" / f"{doc_type}.json"
-    engine = RuleEngine(rules_path)
+    engine = RuleEngine(rules_path, llm_client=llm_client)
     issues = engine.execute(extraction)
 
     # 3. 报告生成
@@ -95,7 +96,7 @@ def review_single(docx_path: Path, style: str = "government") -> Dict[str, Any]:
     }
 
 
-def review_batch(zip_path: Path, style: str, output_dir: Path) -> List[Dict[str, Any]]:
+def review_batch(zip_path: Path, style: str, output_dir: Path, llm_client: Optional[BaseLLMClient] = None) -> List[Dict[str, Any]]:
     """批量审核流程。"""
     tmp_dir = Path(tempfile.mkdtemp(prefix="review_batch_"))
     try:
@@ -113,7 +114,7 @@ def review_batch(zip_path: Path, style: str, output_dir: Path) -> List[Dict[str,
                 print(f"⚠️ 跳过尚未支持的文档: {file_path.name}", file=sys.stderr)
                 continue
             try:
-                result = review_single(file_path, style=style)
+                result = review_single(file_path, style=style, llm_client=llm_client)
                 results.append(result)
             except Exception as exc:
                 print(f"❌ 审核失败 [{file_path.name}]: {exc}", file=sys.stderr)
@@ -195,6 +196,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--style", "-s", default="government", choices=["government", "friendly", "technical"], help="报告风格")
     parser.add_argument("--output-dir", "-o", default=".", help="报告输出目录")
     parser.add_argument("--no-docx", action="store_true", help="不生成 Word 文档")
+    parser.add_argument("--llm", default="auto", choices=["auto", "mock", "openai"], help="LLM 客户端类型")
     args = parser.parse_args(argv)
 
     input_path = Path(args.input)
@@ -203,10 +205,12 @@ def main(argv: List[str] | None = None) -> int:
         return 1
 
     output_dir = Path(args.output_dir)
+    llm_client = create_llm_client(args.llm)
+
     is_batch = input_path.suffix.lower() in (".zip", ".rar", ".7z")
 
     if is_batch:
-        results = review_batch(input_path, args.style, output_dir)
+        results = review_batch(input_path, args.style, output_dir, llm_client=llm_client)
         summary_md = generate_batch_summary(results, input_path.name, args.style)
         summary_path = output_dir / "批量审核总览报告.md"
         summary_path.write_text(summary_md, encoding="utf-8")
@@ -216,7 +220,7 @@ def main(argv: List[str] | None = None) -> int:
             saved = save_reports(result, output_dir, with_docx=not args.no_docx)
             print(f"✅ {result['file_name']} -> {saved.get('md')} {'+ ' + str(saved.get('docx')) if 'docx' in saved else ''}")
     else:
-        result = review_single(input_path, style=args.style)
+        result = review_single(input_path, style=args.style, llm_client=llm_client)
         saved = save_reports(result, output_dir, with_docx=not args.no_docx)
         print(f"✅ 审核完成: {result['conclusion']}")
         print(f"   Markdown: {saved['md']}")

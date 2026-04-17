@@ -19,11 +19,15 @@ metadata: {"clawdbot":{"emoji":"📋"}}
 
 项目目录使用以下约定：
 
-- `refrences/`：存放不同文档类型对应的审核要点（检查清单、规则说明等）；
-- `scripts/`：存放不同文档类型对应的信息提取脚本；
+- `core/`：v3.0 平台层核心模块（解析器、规则引擎、报告生成器、LLM 客户端）；
+- `extractors/`：v3.0 提取器插件层，5 个文档类型各一个提取器；
+- `rules/`：v3.0 结构化规则配置（JSON），规则引擎直接执行；
+- `templates/`：报告风格模板（government/friendly/technical）；
+- `tests/`：自动化测试用例；
+- `review.py`：v3.0 统一执行入口，支持单文件/批量审核；
+- `refrences/`：自然语言审核要点文档（Markdown），供人工阅读参考；
+- `scripts/`：v2.5 原始提取脚本（兼容保留）；
 - `SKILL.md`：Skill 主说明文件（当前文件）。
-
-> 说明：目录名按当前需求固定为 `refrences`（保持与需求描述一致）。
 
 ---
 
@@ -32,47 +36,57 @@ metadata: {"clawdbot":{"emoji":"📋"}}
 当上传文档名称命中以下任一项时，执行对应脚本并加载对应审核要点：
 
 1. 文档名称：`附件1-1：数据需求清单（立项环节）`  
-   脚本名称：`1-data-demand-project-approval.py`  
-   审核要点：`1-data-demand-project-approval.md`
+   提取器：`extractors/project_approval.py`  
+   结构化规则：`rules/1-data-demand-project-approval.json`
 
 2. 文档名称：`附件1-2：数据需求清单（初设环节）`  
-   脚本名称：`2-data-demand-primary-design.py`  
-   审核要点：`2-data-demand-primary-design.md`
+   提取器：`extractors/primary_design_demand.py`  
+   结构化规则：`rules/2-data-demand-primary-design.json`
 
 3. 文档名称：`附件1-3：数据共享清单（初设环节）`  
-   脚本名称：`3-data-share-primary-design.py`  
-   审核要点：`3-data-share-primary-design.md`
+   提取器：`extractors/share_primary_design.py`  
+   结构化规则：`rules/3-data-share-primary-design.json`
 
 4. 文档名称：`附件1-4：数据共享清单（初验环节）`  
-   脚本名称：`4-data-share-primary-acceptance.py`  
-   审核要点：`4-data-share-primary-acceptance.md`
+   提取器：`extractors/primary_acceptance.py`  
+   结构化规则：`rules/4-data-share-primary-acceptance.json`
 
 5. 文档名称：`附件1-5：数据共享清单（试运行环节）`  
-   脚本名称：`5-data-share-pilot-run.py`  
-   审核要点：`5-data-share-pilot-run.md`
+   提取器：`extractors/pilot_run.py`  
+   结构化规则：`rules/5-data-share-pilot-run.json`
 
 ---
 
 ## 4. 执行流程
 
-### 4.1 单文件审核流程
+### 4.1 单文件审核流程（v3.0）
 
+**方式一：统一入口（推荐）**
+直接调用 `review.py`：
+```bash
+python review.py --input "附件1-5：数据共享清单（试运行环节）.docx" --style government
+```
+
+**方式二：Skill 内逐模块调用**
 1. 接收上传文档并读取文件名称；
-2. 用"文档名称 -> 脚本/审核要点"映射表定位目标配置；
-3. 执行 `scripts/` 下对应脚本，提取填报信息；
-4. **数据质量验证（新增）**：
-   - 运行 `scripts/data_quality_check.py` 检查提取质量
-   - 验证关键数据完整性（系统信息、数据项数量等）
-   - 检测可疑的连续缺失（可能为提取异常）
-   - 如发现提取质量问题，标记"需人工复核"
-5. 加载 `refrences/` 下对应审核要点；
-6. 逐条规则进行审核；
-7. 输出审核结果（结构化）。
+2. 用"文档名称 -> 提取器/规则"映射表定位目标配置；
+3. 调用 `extractors/` 下对应提取器，通过 `core/parser.py` 统一解析并提取填报信息；
+4. 调用 `core/rule_engine.py` 加载 `rules/` 下对应结构化 JSON 规则；
+   - **L1 层**：Python 100% 执行必填、枚举、范围、正则等确定性规则
+   - **L2 层**：Python 初筛 + `core/llm_client.py` 语义复核
+   - **L3 层**：`core/llm_client.py` 语义判断 + 置信度标注
+5. 调用 `core/report_generator.py` 生成标准 Markdown 报告；
+6. 调用 `core/docx_exporter.py` 转换为 Word 文档；
+7. 输出审核结果。
 
 ### 4.2 压缩包批量审核流程
 
-当用户上传压缩包（`.zip`、`.rar`、`.7z` 等格式）时，执行以下流程：
+使用统一入口：
+```bash
+python review.py --input "batch.zip" --style friendly --output-dir ./reports
+```
 
+内部执行流程：
 1. **接收并识别压缩包**
    - 检测文件扩展名，识别为压缩包格式
    - 创建临时目录用于解压
@@ -485,14 +499,34 @@ def _validate_json_output(data: Dict) -> str:
 
 ---
 
-## 8. 待补充项（下一步逐步完善）
+## 8. 版本状态
 
-后续将按你的步骤补充以下内容：
+当前系统已升级到 **v3.0**，核心能力已闭环：
 
-1. ~~每个映射项在 `refrences/` 中的具体审核要点内容；~~ ✓ 已完成
-2. ~~每个映射项在 `scripts/` 中的具体字段提取逻辑；~~ ✓ 已完成
-3. ~~统一的规则编号体系与问题描述模板；~~ ✓ 已完成
-4. 最终可执行的审核示例与测试用例。
+- ✅ 5 个提取器全部迁移到 `extractors/`，基于 `core/parser.py` 统一解析
+- ✅ 规则引擎（L1/L2/L3 三层模型）已落地，`core/rule_engine.py` 可独立运行
+- ✅ 5 套结构化规则 JSON 已配置到 `rules/`
+- ✅ 统一执行入口 `review.py` 支持单文件/批量审核
+- ✅ 报告生成器支持 government/friendly/technical 三种风格
+- ✅ LLM 客户端 `core/llm_client.py` 支持 Mock/OpenAI 兼容 API
+- ✅ 自动化测试覆盖 41 个用例（`tests/test_*.py`）
+
+### 使用 LLM 增强层（L2/L3）
+
+默认情况下 `review.py` 使用 `MockLLMClient`（离线、确定性、适合测试）。
+
+如需启用真实 LLM（如 Moonshot/Kimi）：
+```bash
+export LLM_API_KEY="your-api-key"
+export LLM_BASE_URL="https://api.moonshot.cn/v1"
+export LLM_MODEL="moonshot-v1-8k"
+python review.py --input "xxx.docx" --llm openai
+```
+
+### 下一步规划
+
+- **v4.0**：服务端 API 化、库表设计规范检查、轻量客户端分发
+- **v5.0**：全生命周期管控、态势感知大屏、湖仓平台对接
 
 ---
 

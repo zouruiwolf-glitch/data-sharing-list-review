@@ -1,8 +1,10 @@
-# 数据共享清单审核 Skill
+# 数据共享清单智能审核系统
 
-📋 **数据共享清单材料智能审核工具**
+📋 **政务数据源头治理工具集 — v3.0**
 
-自动识别、提取并审核数据需求清单/数据共享清单材料，输出结构化审核报告。
+自动识别、提取并审核数据需求清单/数据共享清单材料，基于**规则引擎（L1/L2/L3 三层执行模型）**输出结构化审核报告（Markdown + Word）。
+
+> **版本状态**：已从 v2.5 脚本集合升级为 v3.0 可独立运行平台，支持一键审核和批量处理。
 
 ---
 
@@ -45,14 +47,45 @@ data-sharing-list-review/
 │   ├── 5-data-share-pilot-run.md
 │   └── 审核要点-*.docx                # Word 格式审核要点
 │
-├── scripts/                           # 数据提取脚本
-│   ├── 1-data-demand-project-approval.py
-│   ├── 2-data-demand-primary-design.py
-│   ├── 3-data-share-primary-design.py
-│   ├── 4-data-share-primary-acceptance.py
-│   ├── 5-data-share-pilot-run.py
-│   ├── data_quality_check.py          # 数据质量检查工具
-│   └── md_to_docx.py                  # Markdown 转 Word 工具
+├── core/                              # v3.0 平台层核心模块
+│   ├── parser.py                      # 统一 Word 解析器
+│   ├── extractor_base.py              # 提取器基类
+│   ├── rule_engine.py                 # 规则引擎（L1/L2/L3）
+│   ├── report_generator.py            # 报告生成器（三风格）
+│   ├── docx_exporter.py               # Word 导出封装
+│   └── llm_client.py                  # LLM 客户端（L2/L3 语义层）
+│
+├── extractors/                        # v3.0 提取器插件层
+│   ├── project_approval.py            # 附件1-1
+│   ├── primary_design_demand.py       # 附件1-2
+│   ├── share_primary_design.py        # 附件1-3
+│   ├── primary_acceptance.py          # 附件1-4
+│   └── pilot_run.py                   # 附件1-5
+│
+├── rules/                             # 结构化规则配置（v3.0 核心）
+│   ├── 1-data-demand-project-approval.json
+│   ├── 2-data-demand-primary-design.json
+│   ├── 3-data-share-primary-design.json
+│   ├── 4-data-share-primary-acceptance.json
+│   └── 5-data-share-pilot-run.json
+│
+├── templates/                         # 报告风格模板
+│   ├── government.md
+│   ├── friendly.md
+│   └── technical.md
+│
+├── tests/                             # 自动化测试
+│   ├── test_rule_engine.py
+│   ├── test_integration.py
+│   ├── test_llm_client.py
+│   └── test_llm_integration.py
+│
+├── review.py                          # v3.0 统一执行入口
+├── scripts/                           # v2.5 原始脚本（兼容保留）
+│   └── ...
+│
+├── refrences/                         # 自然语言审核要点文档
+│   └── ...
 │
 └── docs/                              # 补充文档
     ├── Word样式规范说明.md
@@ -63,7 +96,20 @@ data-sharing-list-review/
 
 ## 四、使用方法
 
-### 4.1 触发 Skill
+### 4.1 命令行统一入口（推荐）
+
+```bash
+# 单文件审核
+python review.py --input "附件1-5：数据共享清单（试运行环节）.docx" --style government
+
+# 批量审核
+python review.py --input "batch.zip" --style friendly --output-dir ./reports
+
+# 启用真实 LLM（需配置环境变量 LLM_API_KEY）
+python review.py --input "xxx.docx" --style technical --llm openai
+```
+
+### 4.2 触发 Skill（Claude Code 内）
 
 在 Claude Code 中，直接上传文档并说明审核需求：
 
@@ -109,14 +155,41 @@ Skill: data-sharing-list-review
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
 ```
 
-### 5.1 单文件审核流程
+### 5.1 单文件审核流程（v3.0）
 
-1. **接收文档** - 读取文件名称，匹配文档类型
-2. **执行提取脚本** - 提取填报的关键信息
-3. **数据质量验证** - 检查提取质量，标记可疑项
-4. **加载审核要点** - 根据文档类型加载对应审核规则
-5. **逐条审核** - 按规则检查每个字段
-6. **生成报告** - 输出 Markdown 和 Word 格式审核报告
+```
+输入 docx
+  │
+  ▼
+review.py 识别文档类型
+  │
+  ▼
+DocxParser 统一解析 Word
+  │
+  ▼
+对应 Extractor 提取结构化数据
+  │
+  ▼
+RuleEngine 加载结构化 JSON 规则
+  │
+  ├── L1 层：Python 100% 执行（必填/枚举/范围/正则）
+  ├── L2 层：Python 初筛 + LLM 语义复核
+  └── L3 层：LLM 语义判断 + 置信度标注
+  │
+  ▼
+ReportGenerator 生成 Markdown 报告
+  │
+  ▼
+docx_exporter 转换为 Word 文档
+```
+
+### 5.2 三层执行模型
+
+| 层级 | 执行方式 | 适用规则 | 准确率 |
+|------|----------|----------|--------|
+| **L1 确定性层** | Python 直接执行 | 必填、枚举、数值范围、正则、条件必填 | 100% |
+| **L2 半确定性层** | Python 初筛 + LLM 复核 | 敏感词识别、关键词匹配 | 高（Python 兜底） |
+| **L3 纯 LLM 层** | LLM 判断 + 置信度标注 | 语义判断（业务无关表、摘要质量等） | 中（带置信度） |
 
 ### 5.2 批量审核流程
 
@@ -264,14 +337,32 @@ Skill: data-sharing-list-review
 - `refrences/4-data-share-primary-acceptance.md` + `.docx` - 初验环节审核要点
 - `refrences/5-data-share-pilot-run.md` + `.docx` - 试运行环节审核要点
 
-### 11.3 提取脚本
-- `scripts/1-data-demand-project-approval.py` - 立项环节数据提取
-- `scripts/2-data-demand-primary-design.py` - 初设环节需求清单提取
-- `scripts/3-data-share-primary-design.py` - 初设环节共享清单提取
-- `scripts/4-data-share-primary-acceptance.py` - 初验环节数据提取
-- `scripts/5-data-share-pilot-run.py` - 试运行环节数据提取
+### 11.3 v3.0 核心模块
+- `review.py` - 统一执行入口
+- `core/parser.py` - 统一 Word 解析器
+- `core/extractor_base.py` - 提取器基类
+- `core/rule_engine.py` - 规则引擎（L1/L2/L3）
+- `core/report_generator.py` - 报告生成器
+- `core/llm_client.py` - LLM 客户端
+
+### 11.4 提取器插件（v3.0）
+- `extractors/project_approval.py` - 立项环节
+- `extractors/primary_design_demand.py` - 初设需求
+- `extractors/share_primary_design.py` - 初设共享
+- `extractors/primary_acceptance.py` - 初验环节
+- `extractors/pilot_run.py` - 试运行环节
+
+### 11.5 结构化规则（v3.0）
+- `rules/1-data-demand-project-approval.json`
+- `rules/2-data-demand-primary-design.json`
+- `rules/3-data-share-primary-design.json`
+- `rules/4-data-share-primary-acceptance.json`
+- `rules/5-data-share-pilot-run.json`
+
+### 11.6 保留的 v2.5 脚本
+- `scripts/1-5-*.py` - 原始提取脚本
 - `scripts/data_quality_check.py` - 数据质量检查
-- `scripts/md_to_docx.py` - Markdown 转 Word 工具
+- `scripts/md_to_docx_enhanced.py` - Markdown 转 Word 工具
 
 ### 11.4 补充文档
 - `docs/Word样式规范说明.md` - Word 文档格式规范
