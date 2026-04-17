@@ -33,6 +33,10 @@ class BaseLLMClient(ABC):
         """
         ...
 
+    def generate(self, prompt: str) -> str:
+        """通用文本生成，用于批量分析等场景。子类可覆盖。"""
+        raise NotImplementedError("该 LLM 客户端未实现通用 generate 接口。")
+
 
 class MockLLMClient(BaseLLMClient):
     """
@@ -65,6 +69,9 @@ class MockLLMClient(BaseLLMClient):
             "confidence": 0.8,
             "reasoning": "【模拟】未检测到明显异常，建议通过。",
         }
+
+    def generate(self, prompt: str) -> str:
+        return f"MOCK_GENERATE: {prompt[:80]}..."
 
 
 class OpenAICompatibleLLMClient(BaseLLMClient):
@@ -158,6 +165,9 @@ Prompt：{rule.get('prompt', '')}
 {{"status": "pass" 或 "fail" 或 "manual_review", "confidence": 0.0-1.0, "reasoning": "简短判断理由"}}
 """
         return self._parse_json_response(self._call([{"role": "user", "content": prompt}]))
+
+    def generate(self, prompt: str) -> str:
+        return self._call([{"role": "user", "content": prompt}])
 
     @staticmethod
     def _parse_json_response(text: str) -> dict:

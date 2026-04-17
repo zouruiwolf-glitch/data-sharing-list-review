@@ -23,6 +23,7 @@ from core.docx_exporter import markdown_to_docx
 from core.llm_client import BaseLLMClient, create_llm_client
 from core.parser import DocxParser
 from core.quality_checker import check_extraction_quality
+from core.batch_analyzer import format_batch_analysis, llm_summarize, summarize_issues
 from core.report_generator import ReportGenerator
 from core.rule_engine import Issue, RuleEngine
 from extractors.pilot_run import PilotRunExtractor
@@ -150,8 +151,12 @@ def save_reports(result: Dict[str, Any], output_dir: Path, with_docx: bool = Tru
     return saved
 
 
-def generate_batch_summary(results: List[Dict[str, Any]], zip_name: str, style: str) -> str:
+def generate_batch_summary(results: List[Dict[str, Any]], zip_name: str, style: str, llm_client: Optional[BaseLLMClient] = None) -> str:
     """生成批量审核总览报告的 Markdown。"""
+    summary = summarize_issues(results)
+    llm_text = llm_summarize(results, llm_client)
+    analysis_md = format_batch_analysis(summary, llm_text)
+
     lines = [
         "# 数据共享清单批量审核报告",
         "",
@@ -186,6 +191,7 @@ def generate_batch_summary(results: List[Dict[str, Any]], zip_name: str, style: 
         lines.append(f"| {idx} | {file_name} | {doc_type} | {conclusion} | {h} | {m} | {l} |")
 
     lines.append("")
+    lines.append(analysis_md)
     lines.append("## 后续建议")
     lines.append("")
     lines.append("1. 优先处理标记为“不通过”的文档")
@@ -216,7 +222,7 @@ def main(argv: List[str] | None = None) -> int:
 
     if is_batch:
         results = review_batch(input_path, args.style, output_dir, llm_client=llm_client)
-        summary_md = generate_batch_summary(results, input_path.name, args.style)
+        summary_md = generate_batch_summary(results, input_path.name, args.style, llm_client=llm_client)
         summary_path = output_dir / "批量审核总览报告.md"
         summary_path.write_text(summary_md, encoding="utf-8")
         print(f"✅ 批量总览报告已保存: {summary_path}")

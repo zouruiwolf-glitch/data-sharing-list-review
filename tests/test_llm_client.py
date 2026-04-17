@@ -39,6 +39,10 @@ class TestMockLLMClient(unittest.TestCase):
         )
         self.assertEqual(result["status"], "pass")
 
+    def test_generate(self):
+        text = self.client.generate("hello")
+        self.assertIn("MOCK_GENERATE", text)
+
 
 class TestOpenAICompatibleLLMClient(unittest.TestCase):
     def test_parse_json_response(self):
