@@ -43,7 +43,7 @@ from core.audit_logger import generate_trend_report
 from core.llm_client import create_llm_client
 
 SERVER_NAME = "data-sharing-review"
-SERVER_VERSION = "3.0.0"
+SERVER_VERSION = "3.1.0"
 
 # ------------------------------------------------------------------
 # 工具定义 (JSON Schema)

@@ -1,5 +1,31 @@
 # 数据共享清单审核 Skill 更新日志
 
+## v3.1.0 (2026-04-17) - 平台扩展版
+
+v3.1 在 v3.0 规则引擎平台基础上，新增 **MCP Server 适配**、**模拟文档识别**、**批量输出目录修复**，让审核能力可接入 AI 智能体生态。
+
+### 新增功能
+
+#### 1. MCP Server（零外部依赖）
+- `mcp_server.py`：纯标准库实现 JSON-RPC 2.0 over stdio
+- 4 个 MCP 工具：`review_document`、`review_batch`、`get_trend_report`、`detect_document_type`
+- 兼容：小龙虾 OpenClaw / 阿里 CoPaw / Claude Desktop / Cursor
+- AI 聊天窗口直接发指令即可完成审核
+
+#### 2. 模拟文档自动识别
+- 文件名含 `模拟` 或 `mock` 的文档自动映射到试运行环节
+- `测试数据` 文件夹里的 7 份模拟 docx 可一键 CLI 审核
+
+#### 3. Bug 修复
+- 批量审核时 `output_dir` 不存在导致 `FileNotFoundError`，已加 `mkdir(parents=True, exist_ok=True)`
+
+### 测试验证
+- 54 个 unittest 全绿
+- 7 份真实 + 模拟 docx 端到端审核通过
+- MCP 协议层手动验证通过（initialize / tools/list / tools/call）
+
+---
+
 ## v3.0.0 (2026-04-17) - 规则引擎平台版
 
 v3.0 是从 v2.5 脚本集合到可独立运行平台的全面升级，核心变化：**规则引擎驱动 + 三层 LLM 补位 + 可配置可测试**。

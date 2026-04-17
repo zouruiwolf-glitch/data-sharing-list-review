@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-数据共享清单审核 — 统一执行入口（v3.0）
+数据共享清单审核 — 统一执行入口（v3.1）
 
 用法：
     python review.py --input "附件1-5：数据共享清单（试运行环节）.docx" --style government
@@ -218,7 +218,7 @@ def generate_batch_summary(results: List[Dict[str, Any]], zip_name: str, style: 
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="数据共享清单智能审核 — v3.0 统一入口")
+    parser = argparse.ArgumentParser(description="数据共享清单智能审核 — v3.1 统一入口")
     parser.add_argument("--input", "-i", required=True, help="输入文件（docx 或 zip）")
     parser.add_argument("--style", "-s", default="government", choices=["government", "friendly", "technical"], help="报告风格")
     parser.add_argument("--output-dir", "-o", default=".", help="报告输出目录")
