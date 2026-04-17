@@ -248,6 +248,7 @@ def main(argv: List[str] | None = None) -> int:
     if is_batch:
         results = review_batch(input_path, args.style, output_dir, llm_client=llm_client)
         summary_md = generate_batch_summary(results, input_path.name, args.style, llm_client=llm_client)
+        output_dir.mkdir(parents=True, exist_ok=True)
         summary_path = output_dir / "批量审核总览报告.md"
         summary_path.write_text(summary_md, encoding="utf-8")
         print(f"✅ 批量总览报告已保存: {summary_path}")
