@@ -23,6 +23,7 @@ from core.docx_exporter import markdown_to_docx
 from core.llm_client import BaseLLMClient, create_llm_client
 from core.parser import DocxParser
 from core.quality_checker import check_extraction_quality
+from core.audit_logger import generate_trend_report, save_audit_record
 from core.batch_analyzer import format_batch_analysis, llm_summarize, summarize_issues
 from core.report_generator import ReportGenerator
 from core.rule_engine import Issue, RuleEngine
@@ -50,15 +51,15 @@ def detect_document_type(file_name: str) -> Tuple[str, str, Any]:
     for keyword, doc_type, extractor in DOCUMENT_MAP:
         if keyword in file_name:
             return keyword, doc_type, extractor
-    # 模糊匹配兜底
+    # 模糊匹配兜底（全部提取器已迁移到 v3.0）
     if "立项" in file_name or "project-approval" in lower_name:
-        return "", "1-data-demand-project-approval", None
+        return "", "1-data-demand-project-approval", ProjectApprovalExtractor
     if "初设需求" in file_name or "primary-design-demand" in lower_name:
-        return "", "2-data-demand-primary-design", None
+        return "", "2-data-demand-primary-design", PrimaryDesignDemandExtractor
     if "初设共享" in file_name or "primary-design-share" in lower_name:
-        return "", "3-data-share-primary-design", None
+        return "", "3-data-share-primary-design", SharePrimaryDesignExtractor
     if "初验" in file_name or "primary-acceptance" in lower_name:
-        return "", "4-data-share-primary-acceptance", None
+        return "", "4-data-share-primary-acceptance", PrimaryAcceptanceExtractor
     if "试运行" in file_name or "pilot-run" in lower_name:
         return "", "5-data-share-pilot-run", PilotRunExtractor
     return "", "", None
@@ -74,18 +75,31 @@ def review_single(docx_path: Path, style: str = "government", llm_client: Option
     if extractor_cls is None:
         raise NotImplementedError(f"文档类型 {doc_type} 的提取器尚未迁移到 v3.0，请稍后重试。")
 
-    # 1. 提取
-    parser = DocxParser(str(docx_path))
-    extractor = extractor_cls(parser)
-    extraction = extractor.to_dict(extractor.extract())
+    # 1. 提取（带异常保护）
+    try:
+        parser = DocxParser(str(docx_path))
+        extractor = extractor_cls(parser)
+        extraction = extractor.to_dict(extractor.extract())
+    except zipfile.BadZipFile:
+        raise ValueError(f"文档格式损坏或不是有效的 docx 文件: {docx_path.name}")
+    except Exception as exc:
+        raise RuntimeError(f"文档解析失败 [{docx_path.name}]: {exc}") from exc
 
     # 2. 提取质量检查
-    quality_report = check_extraction_quality(extraction)
+    try:
+        quality_report = check_extraction_quality(extraction)
+    except Exception as exc:
+        print(f"⚠️ 质量检查异常，继续审核: {exc}", file=sys.stderr)
+        quality_report = {"score": 0, "grade": "未知", "checks": [], "messages": []}
 
     # 3. 规则引擎
     rules_path = Path(__file__).resolve().parent / "rules" / f"{doc_type}.json"
-    engine = RuleEngine(rules_path, llm_client=llm_client)
-    issues = engine.execute(extraction)
+    if not rules_path.exists():
+        print(f"⚠️ 规则文件不存在: {rules_path}，跳过规则审核。", file=sys.stderr)
+        issues = []
+    else:
+        engine = RuleEngine(rules_path, llm_client=llm_client)
+        issues = engine.execute(extraction)
 
     # 4. 报告生成
     generator = ReportGenerator()
@@ -208,7 +222,18 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--output-dir", "-o", default=".", help="报告输出目录")
     parser.add_argument("--no-docx", action="store_true", help="不生成 Word 文档")
     parser.add_argument("--llm", default="auto", choices=["auto", "mock", "openai"], help="LLM 客户端类型")
+    parser.add_argument("--no-log", action="store_true", help="不保存审核记录")
+    parser.add_argument("--trend", action="store_true", help="生成趋势统计报告并退出")
     args = parser.parse_args(argv)
+
+    # 趋势报告模式
+    if args.trend:
+        trend_md = generate_trend_report()
+        trend_path = Path(args.output_dir) / "审核趋势统计报告.md"
+        trend_path.parent.mkdir(parents=True, exist_ok=True)
+        trend_path.write_text(trend_md, encoding="utf-8")
+        print(f"✅ 趋势报告已保存: {trend_path}")
+        return 0
 
     input_path = Path(args.input)
     if not input_path.exists():
@@ -230,6 +255,8 @@ def main(argv: List[str] | None = None) -> int:
         for result in results:
             saved = save_reports(result, output_dir, with_docx=not args.no_docx)
             print(f"✅ {result['file_name']} -> {saved.get('md')} {'+ ' + str(saved.get('docx')) if 'docx' in saved else ''}")
+            if not args.no_log:
+                save_audit_record(result, extra={"batch_id": input_path.name, "style": args.style})
     else:
         result = review_single(input_path, style=args.style, llm_client=llm_client)
         saved = save_reports(result, output_dir, with_docx=not args.no_docx)
@@ -237,6 +264,8 @@ def main(argv: List[str] | None = None) -> int:
         print(f"   Markdown: {saved['md']}")
         if "docx" in saved:
             print(f"   Word:     {saved['docx']}")
+        if not args.no_log:
+            save_audit_record(result, extra={"style": args.style})
 
     return 0
 
