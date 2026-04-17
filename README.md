@@ -47,14 +47,7 @@ data-sharing-list-review/
 │   ├── 5-data-share-pilot-run.md
 │   └── 审核要点-*.docx                # Word 格式审核要点
 │
-├── core/                              # v3.0 平台层核心模块
-│   ├── parser.py                      # 统一 Word 解析器
-│   ├── extractor_base.py              # 提取器基类
-│   ├── rule_engine.py                 # 规则引擎（L1/L2/L3）
-│   ├── report_generator.py            # 报告生成器（三风格）
-│   ├── docx_exporter.py               # Word 导出封装
-│   └── llm_client.py                  # LLM 客户端（L2/L3 语义层）
-│
+
 ├── extractors/                        # v3.0 提取器插件层
 │   ├── project_approval.py            # 附件1-1
 │   ├── primary_design_demand.py       # 附件1-2
@@ -69,10 +62,16 @@ data-sharing-list-review/
 │   ├── 4-data-share-primary-acceptance.json
 │   └── 5-data-share-pilot-run.json
 │
-├── templates/                         # 报告风格模板
-│   ├── government.md
-│   ├── friendly.md
-│   └── technical.md
+├── core/                              # v3.0 平台层核心模块
+│   ├── parser.py                      # 统一 Word 解析器
+│   ├── extractor_base.py              # 提取器基类
+│   ├── rule_engine.py                 # 规则引擎（L1/L2/L3）
+│   ├── report_generator.py            # 报告生成器（三风格）
+│   ├── quality_checker.py             # 提取质量检查
+│   ├── batch_analyzer.py              # 批量跨文档分析
+│   ├── audit_logger.py                # 审核记录持久化
+│   ├── docx_exporter.py               # Word 导出封装
+│   └── llm_client.py                  # LLM 客户端（L2/L3 语义层）
 │
 ├── tests/                             # 自动化测试
 │   ├── test_rule_engine.py
@@ -94,51 +93,101 @@ data-sharing-list-review/
 
 ---
 
-## 四、使用方法
+## 四、快速上手
 
-### 4.1 命令行统一入口（推荐）
+### 4.1 安装依赖
 
 ```bash
-# 单文件审核
-python review.py --input "附件1-5：数据共享清单（试运行环节）.docx" --style government
+# 方式一：pip 安装
+pip install -r requirements.txt
 
-# 批量审核
-python review.py --input "batch.zip" --style friendly --output-dir ./reports
-
-# 启用真实 LLM（需配置环境变量 LLM_API_KEY）
-python review.py --input "xxx.docx" --style technical --llm openai
+# 方式二：Makefile
+make install
 ```
 
-### 4.2 触发 Skill（Claude Code 内）
+> 核心框架仅依赖 Python 标准库，唯一外部依赖是 `python-docx`（用于 Word 导出）。
 
-在 Claude Code 中，直接上传文档并说明审核需求：
+### 4.2 准备文档
 
+v3.0 通过**文件名关键词**自动识别文档类型，请确保文件名包含对应环节：
+
+| 文档类型 | 文件名需包含的关键词 | 示例 |
+|---------|-------------------|------|
+| 附件1-1 立项 | `立项` 或 `project-approval` | `附件1-1：数据需求清单（立项环节）.docx` |
+| 附件1-2 初设需求 | `初设需求` 或 `primary-design-demand` | `附件1-2：数据需求清单（初设环节）.docx` |
+| 附件1-3 初设共享 | `初设共享` 或 `primary-design-share` | `附件1-3：数据共享清单（初设环节）.docx` |
+| 附件1-4 初验 | `初验` 或 `primary-acceptance` | `附件1-4：数据共享清单（初验环节）.docx` |
+| 附件1-5 试运行 | `试运行` 或 `pilot-run` | `附件1-5：数据共享清单（试运行环节）.docx` |
+
+> ⚠️ 目前项目**未附带示例 docx**，需使用真实的政务数据共享清单材料进行测试。
+
+### 4.3 单文档审核
+
+```bash
+# 默认 government 风格（正式公文格式）
+python review.py --input "附件1-5：数据共享清单（试运行环节）.docx"
+
+# friendly 风格（面向业务人员，口语化、带整改步骤）
+python review.py --input "xxx.docx" --style friendly --output-dir ./reports
+
+# technical 风格（面向技术人员，含字段路径、原始值、L1/L2/L3 层级标注）
+python review.py --input "xxx.docx" --style technical --output-dir ./reports
 ```
-请审核这份数据共享清单
+
+输出文件（默认在当前目录）：
+- `xxx-审核报告.md` — Markdown 报告
+- `xxx-审核报告.docx` — Word 报告（加 `--no-docx` 可跳过）
+
+### 4.4 批量审核
+
+将多个 docx 文件打包为 `.zip`，执行：
+
+```bash
+python review.py --input "月度材料.zip" --style friendly --output-dir ./reports
 ```
 
-或直接使用 Skill：
+批量输出：
+- 各文档独立报告（`xxx-审核报告.md/docx`）
+- `批量审核总览报告.md` — 含汇总表 + **跨文档共性问题分析**（高频字段统计 + LLM 归纳）
 
+### 4.5 配置 LLM（可选）
+
+v3.0 默认使用 `MockLLMClient`（离线运行，适合无网络/无 API Key 环境）。启用真实 LLM（Kimi / Moonshot / OpenAI 兼容）：
+
+```bash
+export LLM_API_KEY="your-api-key"
+export LLM_BASE_URL="https://api.moonshot.cn/v1"   # 可选，默认 Moonshot
+export LLM_MODEL="moonshot-v1-8k"                   # 可选
+
+python review.py --input "xxx.docx" --llm openai
 ```
-Skill: data-sharing-list-review
+
+LLM 参与场景：
+- **L2 层**：敏感词命中后由 LLM 复核，减少误报
+- **L3 层**：语义判断（如"业务无关表识别"）
+- **批量分析**：跨文档共性问题归纳
+
+### 4.6 审核记录与趋势统计
+
+每次审核默认自动写入 `data/audit_logs.jsonl`。查看历史趋势：
+
+```bash
+# 生成趋势统计报告
+python review.py --input dummy.docx --trend --output-dir ./reports
+
+# 跳过保存审核记录
+python review.py --input "xxx.docx" --no-log
 ```
 
-### 4.2 支持的文件格式
+### 4.7 运行测试
 
-- **单文件审核**：`.docx`、`.doc`、`.pdf`
-- **批量审核**：`.zip`、`.rar`、`.7z`（压缩包内可包含多个文档）
+```bash
+make test
+# 或
+python3 -m unittest discover tests -v
+```
 
-### 4.3 文档命名要求
-
-文件名需包含以下关键词之一才能被正确识别：
-
-| 必须包含的关键词 | 示例文件名 |
-|-----------------|-----------|
-| 数据需求清单（立项环节） | 附件1-1：数据需求清单（立项环节）.docx |
-| 数据需求清单（初设环节） | 附件1-2：数据需求清单（初设环节）.docx |
-| 数据共享清单（初设环节） | 附件1-3：数据共享清单（初设环节）.docx |
-| 数据共享清单（初验环节） | 附件1-4：数据共享清单（初验环节）.docx |
-| 数据共享清单（试运行环节） | 附件1-5：数据共享清单（试运行环节）.docx |
+当前共 **54 个测试用例**，覆盖规则引擎、集成流程、LLM 客户端、批量分析、持久化。
 
 ---
 
@@ -342,7 +391,11 @@ docx_exporter 转换为 Word 文档
 - `core/parser.py` - 统一 Word 解析器
 - `core/extractor_base.py` - 提取器基类
 - `core/rule_engine.py` - 规则引擎（L1/L2/L3）
-- `core/report_generator.py` - 报告生成器
+- `core/report_generator.py` - 报告生成器（三风格）
+- `core/quality_checker.py` - 提取质量检查
+- `core/batch_analyzer.py` - 批量跨文档分析
+- `core/audit_logger.py` - 审核记录持久化
+- `core/docx_exporter.py` - Word 导出封装
 - `core/llm_client.py` - LLM 客户端
 
 ### 11.4 提取器插件（v3.0）

@@ -1,5 +1,58 @@
 # 数据共享清单审核 Skill 更新日志
 
+## v3.0.0 (2026-04-17) - 规则引擎平台版
+
+v3.0 是从 v2.5 脚本集合到可独立运行平台的全面升级，核心变化：**规则引擎驱动 + 三层 LLM 补位 + 可配置可测试**。
+
+### 架构升级
+
+- **统一执行入口** `review.py`：单文档 / 批量审核 / 趋势统计一条命令搞定
+- **规则引擎** `core/rule_engine.py`：L1 确定性 / L2 Python+LLM 复核 / L3 纯语义判断
+- **结构化规则库** `rules/*.json`：61 条规则，无需改代码即可调整审核标准
+- **提取器插件层** `extractors/*.py`：5 个文档类型全部迁移到 v3.0 基类体系
+
+### 新增功能
+
+#### 1. 三种报告风格
+- `government` — 正式公文格式，适合存档和转送
+- `friendly` — 面向业务人员，口语化、带步骤式整改指引
+- `technical` — 面向技术人员，含字段路径、原始值、L1/L2/L3 层级标注
+
+#### 2. 批量跨文档分析
+- 高频问题字段 / 规则 Top 5 统计
+- 调用 LLM 对全量 issue 做语义归纳，生成「共性问题」与「治理建议」
+- 自动插入批量总览报告
+
+#### 3. 审核记录持久化
+- 每次审核结果以 JSONL 写入 `data/audit_logs.jsonl`
+- `python review.py --trend` 生成历史趋势统计报告
+- 支持累计文档数、通过/不通过/人工复核分布、平均质量评分、文档类型分布
+
+#### 4. LLM 客户端
+- `MockLLMClient` — 离线测试，零依赖
+- `OpenAICompatibleLLMClient` — 支持 Kimi / Moonshot / OpenAI 兼容 API
+- 环境变量配置：`LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`
+
+#### 5. 提取质量检查
+- 提取完整性评分 + 等级评定（优/良/中/差）
+- 自动集成到报告头部，低质量提取时提示人工复核
+
+#### 6. 规则转换工具
+- `tools/md_rule_converter.py`：将 Markdown 审核要点草稿翻译为 JSON 规则
+
+#### 7. 工程化
+- `Makefile`：`make install` / `make test` / `make clean`
+- `requirements.txt`：唯一外部依赖 `python-docx`
+- `.gitignore`：标准 Python 项目配置
+- 54 个 `unittest` 用例覆盖引擎 / 集成 / LLM / 批量分析 / 持久化
+
+### 使用方式变化
+
+v2.5：`scripts/5-*.py` 逐个脚本执行，硬编码规则  
+v3.0：`python review.py --input xxx.docx --style friendly` 一条命令完成识别→提取→审核→报告
+
+---
+
 ## v1.3.0 (2026-04-10) - 文档体系完善版
 
 ### 新增功能
