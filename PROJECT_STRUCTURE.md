@@ -366,9 +366,18 @@ python tools/md_rule_converter.py \
 
 ### 接入 MCP 智能体平台
 
-v3.1 内置 MCP Server（`mcp_server.py`），通过 stdio JSON-RPC 协议通信，支持以下 4 个平台：
+#### 方式一：一键脚本安装（推荐）
 
-**1. Claude Desktop**
+```bash
+# 跨平台 Python 脚本，带交互式引导
+python3 scripts/install_mcp.py
+```
+
+脚本自动完成：检测 Python → 安装依赖 → 检测平台 → 生成配置 → 验证启动。
+
+#### 方式二：手动配置
+
+**Claude Desktop**
 
 编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）：
 
@@ -383,11 +392,9 @@ v3.1 内置 MCP Server（`mcp_server.py`），通过 stdio JSON-RPC 协议通信
 }
 ```
 
-重启 Claude Desktop 后即可在聊天中直接说"帮我审核这份文档"。
+**小龙虾 OpenClaw**
 
-**2. 小龙虾 OpenClaw**
-
-在 OpenClaw 配置文件的 `mcp.servers` 段中添加：
+在配置文件的 `mcp.servers` 段中添加：
 
 ```yaml
 mcp:
@@ -400,20 +407,13 @@ mcp:
 
 重启网关：`clawdbot gateway restart`
 
-**3. 阿里 CoPaw**
+**阿里 CoPaw**
 
-编辑 `~/.copaw/config.yaml`：
+编辑 `~/.copaw/config.yaml`，添加同上 YAML 片段，然后 `copaw start`。
 
-```yaml
-mcp:
-  servers:
-    data-sharing-review:
-      command: python3
-      args:
-        - /absolute/path/to/mcp_server.py
-```
+#### 方式三：Skills Hub 安装（未来）
 
-启动：`copaw start`，然后在钉钉/飞书中 @CoPaw 使用。
+项目已提供 `skill.yaml`，可打包发布到 OpenClaw / CoPaw Skills Hub，用户搜索"政务数据审核"即可一键安装。
 
 **支持的 MCP 工具**：
 

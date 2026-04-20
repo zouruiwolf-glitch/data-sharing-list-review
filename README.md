@@ -117,7 +117,83 @@ python review.py --input "月度材料.zip" --style friendly --output-dir ./repo
 
 ### 4.5 多场景部署方式
 
-v3.1 支持 **四种部署形态**：IDE 开发、CLI 独立运行、AI 智能体接入（MCP）。
+v3.1 支持 **五种部署形态**，从"一句话安装"到"开发调试"全覆盖：
+
+| 部署方式 | 难度 | 适合人群 | 一句话说明 |
+|---------|------|---------|-----------|
+| **一键脚本安装** ⭐ | 🟢 零门槛 | 所有用户 | 运行脚本，自动检测平台、写入配置、验证启动 |
+| **CLI 独立部署** | 🟢 低 | 审核员 | `make install` 后直接命令行使用 |
+| **IDE 开发环境** | 🟡 中 | 开发者 | VSCode/PyCharm 打开项目，配置调试 |
+| **Claude Desktop** | 🟡 中 | 技术人员 | 编辑 JSON 配置，重启后在聊天中使用 |
+| **OpenClaw / CoPaw** | 🟡 中 | 智能体用户 | 配置 YAML，重启后在钉钉/飞书中 @机器人 |
+
+---
+
+#### ⭐ 场景零：一键脚本安装（推荐新手）
+
+**Bash 方式（macOS / Linux）**
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/your-repo/data-sharing-list-review/main/scripts/install_mcp.sh)
+```
+
+**Python 方式（跨平台，带交互引导）**
+
+```bash
+python3 <(curl -fsSL https://raw.githubusercontent.com/your-repo/data-sharing-list-review/main/scripts/install_mcp.py)
+```
+
+**本地运行（已下载项目）**
+
+```bash
+cd data-sharing-list-review
+python3 scripts/install_mcp.py
+```
+
+脚本会自动完成：
+1. 检测 Python 3.9+ 环境
+2. 安装 `python-docx` 依赖
+3. 检测已安装的 AI 智能体平台（Claude Desktop / OpenClaw / CoPaw）
+4. 自动生成并显示对应配置片段
+5. 发送 `initialize` 请求验证 MCP Server 可正常启动
+
+**对话式引导示例**：
+
+```
+$ python3 scripts/install_mcp.py
+🦞 数据共享清单智能审核 — MCP 一键部署
+✅ Python: python3
+✅ Server: /Users/xxx/data-sharing-list-review/mcp_server.py
+📦 安装依赖...
+✅ 依赖安装完成
+
+请选择要接入的 AI 智能体平台:
+  1) Claude Desktop
+  2) OpenClaw (小龙虾)
+  3) CoPaw (阿里)
+  4) 仅显示配置片段，手动粘贴
+输入数字 [1-4]: 2
+
+📝 OpenClaw (小龙虾) 配置片段:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+mcp:
+  servers:
+    data-sharing-review:
+      command: python3
+      args:
+        - /Users/xxx/data-sharing-list-review/mcp_server.py
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚠️ 请手动将上述内容合并到: /Users/xxx/.xiachat/config.yaml
+
+🧪 验证 MCP Server...
+✅ MCP Server 响应正常 (data-sharing-review v3.1.0)
+
+🎉 部署完成！重启 OpenClaw 后即可在聊天中使用。
+```
+
+---
+
+#### 场景一：IDE 开发环境
 
 #### 场景一：IDE 开发环境
 
