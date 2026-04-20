@@ -2,12 +2,12 @@
 """
 规则 Markdown → JSON 转换器（CLI 版规则对照面板）
 
-用于将自然语言规则文档（refrences/*.md）转换为结构化 JSON 规则草稿，
+用于将自然语言规则文档（docs/refrences/*.md）转换为结构化 JSON 规则草稿，
 并与现有 rules/*.json 进行差异对比，辅助人工确认后保存。
 
 用法：
-    python tools/md_rule_converter.py --md refrences/5-data-share-pilot-run.md --json rules/5-data-share-pilot-run.json
-    python tools/md_rule_converter.py --md refrences/5-data-share-pilot-run.md --output draft.json
+    python tools/md_rule_converter.py --md docs/refrences/5-data-share-pilot-run.md --json rules/5-data-share-pilot-run.json
+    python tools/md_rule_converter.py --md docs/refrences/5-data-share-pilot-run.md --output draft.json
 """
 
 from __future__ import annotations

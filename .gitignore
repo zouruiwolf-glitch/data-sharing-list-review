@@ -67,13 +67,11 @@ Thumbs.db
 
 # Project specific
 reports/
+data/
 *.docx
-!fixtures/**/*.docx
+!tests/fixtures/**/*.docx
 *.md
 !README.md
 !CHANGELOG.md
-!SKILL.md
-!PRD产品需求文档整合.md
-!产品规划-政务数据源头治理工具集.md
+!PROJECT_STRUCTURE.md
 !docs/**/*.md
-!refrences/**/*.md

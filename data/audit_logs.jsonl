@@ -1,1 +1,0 @@
-{"timestamp": "2026-04-17T23:53:38.681514+08:00", "doc_type": "5-data-share-pilot-run", "file_name": "模拟文档-短篇幅-字段完整性问题.docx", "conclusion": "❌ 不通过", "issue_count": 9, "severity_counts": {"high": 5, "medium": 4}, "quality_score": 0, "quality_grade": "未知", "style": "friendly"}

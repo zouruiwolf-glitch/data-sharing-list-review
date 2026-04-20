@@ -23,11 +23,11 @@
 
 | 序号 | 文档名称 | 对应脚本 | 审核要点 | 环节 |
 |------|----------|----------|----------|------|
-| 1 | 附件1-1：数据需求清单（立项环节） | `scripts/1-data-demand-project-approval.py` | `refrences/1-data-demand-project-approval.md` | 立项 |
-| 2 | 附件1-2：数据需求清单（初设环节） | `scripts/2-data-demand-primary-design.py` | `refrences/2-data-demand-primary-design.md` | 初设 |
-| 3 | 附件1-3：数据共享清单（初设环节） | `scripts/3-data-share-primary-design.py` | `refrences/3-data-share-primary-design.md` | 初设 |
-| 4 | 附件1-4：数据共享清单（初验环节） | `scripts/4-data-share-primary-acceptance.py` | `refrences/4-data-share-primary-acceptance.md` | 初验 |
-| 5 | 附件1-5：数据共享清单（试运行环节） | `scripts/5-data-share-pilot-run.py` | `refrences/5-data-share-pilot-run.md` | 试运行 |
+| 1 | 附件1-1：数据需求清单（立项环节） | `scripts/1-data-demand-project-approval.py` | `docs/refrences/1-data-demand-project-approval.md` | 立项 |
+| 2 | 附件1-2：数据需求清单（初设环节） | `scripts/2-data-demand-primary-design.py` | `docs/refrences/2-data-demand-primary-design.md` | 初设 |
+| 3 | 附件1-3：数据共享清单（初设环节） | `scripts/3-data-share-primary-design.py` | `docs/refrences/3-data-share-primary-design.md` | 初设 |
+| 4 | 附件1-4：数据共享清单（初验环节） | `scripts/4-data-share-primary-acceptance.py` | `docs/refrences/4-data-share-primary-acceptance.md` | 初验 |
+| 5 | 附件1-5：数据共享清单（试运行环节） | `scripts/5-data-share-pilot-run.py` | `docs/refrences/5-data-share-pilot-run.md` | 试运行 |
 
 ---
 
@@ -35,11 +35,11 @@
 
 ```
 data-sharing-list-review/
-├── SKILL.md                           # Skill 主说明文件
+├── docs/SKILL.md                           # Skill 主说明文件
 ├── README.md                          # 本说明文件
 ├── CHANGELOG.md                       # 更新日志
 │
-├── refrences/                         # 审核要点文档
+├── docs/refrences/                         # 审核要点文档
 │   ├── 1-data-demand-project-approval.md
 │   ├── 2-data-demand-primary-design.md
 │   ├── 3-data-share-primary-design.md
@@ -83,7 +83,7 @@ data-sharing-list-review/
 ├── scripts/                           # v2.5 原始脚本（兼容保留）
 │   └── ...
 │
-├── refrences/                         # 自然语言审核要点文档
+├── docs/refrences/                         # 自然语言审核要点文档
 │   └── ...
 │
 └── docs/                              # 补充文档
@@ -427,16 +427,16 @@ docx_exporter 转换为 Word 文档
 ## 十一、文件清单
 
 ### 11.1 核心文件
-- `SKILL.md` - Skill 主说明文件
+- `docs/SKILL.md` - Skill 主说明文件
 - `README.md` - 本说明文件
 - `CHANGELOG.md` - 更新日志
 
 ### 11.2 审核要点（Markdown + Word）
-- `refrences/1-data-demand-project-approval.md` + `.docx` - 立项环节审核要点
-- `refrences/2-data-demand-primary-design.md` + `.docx` - 初设环节需求清单审核要点
-- `refrences/3-data-share-primary-design.md` + `.docx` - 初设环节共享清单审核要点
-- `refrences/4-data-share-primary-acceptance.md` + `.docx` - 初验环节审核要点
-- `refrences/5-data-share-pilot-run.md` + `.docx` - 试运行环节审核要点
+- `docs/refrences/1-data-demand-project-approval.md` + `.docx` - 立项环节审核要点
+- `docs/refrences/2-data-demand-primary-design.md` + `.docx` - 初设环节需求清单审核要点
+- `docs/refrences/3-data-share-primary-design.md` + `.docx` - 初设环节共享清单审核要点
+- `docs/refrences/4-data-share-primary-acceptance.md` + `.docx` - 初验环节审核要点
+- `docs/refrences/5-data-share-pilot-run.md` + `.docx` - 试运行环节审核要点
 
 ### 11.3 v3.0 核心模块
 - `review.py` - 统一执行入口
@@ -470,8 +470,8 @@ docx_exporter 转换为 Word 文档
 - `scripts/md_to_docx_enhanced.py` - Markdown 转 Word 工具
 
 ### 11.4 补充文档
-- `docs/Word样式规范说明.md` - Word 文档格式规范
-- `docs/Word样式优化对比.md` - 格式优化前后对比
+- `docs/design/Word样式规范说明.md` - Word 文档格式规范
+- `docs/design/Word样式优化对比.md` - 格式优化前后对比
 
 ---
 
