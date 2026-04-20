@@ -338,7 +338,7 @@ xiachat restart
 @claw 帮我审核一下这个文档 /Users/xxx/xxx.docx
 ```
 
-> 📎 OpenClaw 支持 Skills Hub 一键导入，也可将 `mcp_server.py` 打包为 Skill 发布到社区。
+> 📎 OpenClaw 支持 Skills Hub 一键导入：\`clawhub install data-sharing-review\`，或本地复制 \`skills/openclaw/\` 到 \`~/.openclaw/skills/\`。
 
 ---
 

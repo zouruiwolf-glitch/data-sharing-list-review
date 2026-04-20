@@ -411,9 +411,21 @@ mcp:
 
 编辑 `~/.copaw/config.yaml`，添加同上 YAML 片段，然后 `copaw start`。
 
-#### 方式三：Skills Hub 安装（未来）
+#### 方式三：Skills Hub 安装（推荐）
 
-项目已提供 `skill.yaml`，可打包发布到 OpenClaw / CoPaw Skills Hub，用户搜索"政务数据审核"即可一键安装。
+项目提供 `skills/openclaw/` 和 `skills/copaw/` 两套 Skill 配置，可直接安装：
+
+```bash
+# OpenClaw / CoPaw 命令行安装
+clawhub install data-sharing-review   # 或
+copaw skills install data-sharing-review
+
+# 手动复制
+# cp -r skills/openclaw/ ~/.openclaw/skills/data-sharing-review/
+# cp -r skills/copaw/ ~/.copaw/skills/data-sharing-review/
+```
+
+安装后，技能会自动注册 MCP 服务器，无需手动编辑配置文件。
 
 **支持的 MCP 工具**：
 

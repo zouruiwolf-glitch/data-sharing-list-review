@@ -1,0 +1,57 @@
+# 数据共享清单智能审核 — CoPaw Skill 配置
+# 用法: 将本文件复制到 ~/.copaw/skills/data-sharing-review/ 目录下
+# 或: copaw skills install /path/to/data-sharing-list-review/skills/copaw/
+
+name: data-sharing-review
+version: 3.1.0
+description: |
+  政务数据共享清单智能审核工具。
+  自动识别、提取并审核数据共享清单材料，输出结构化审核报告。
+  支持单文档审核、批量审核、趋势统计。
+
+# MCP Server 配置（CoPaw 运行时自动注册）
+mcp:
+  servers:
+    data-sharing-review:
+      command: python3
+      args:
+        - "{{PROJECT_ROOT}}/mcp_server.py"
+
+# 前置依赖（安装时自动检查）
+dependencies:
+  python: ">=3.9"
+  pip:
+    - python-docx
+
+# 安装引导
+install:
+  - description: "安装 Python 依赖"
+    command: "pip3 install python-docx -q || python3 -m pip install python-docx -q"
+  - description: "验证 MCP Server"
+    command: "python3 {{PROJECT_ROOT}}/mcp_server.py --version"
+
+# 对话式引导（用户首次使用时的欢迎语）
+welcome: |
+  🦞 数据共享清单智能审核已就绪！
+
+  你可以这样使用我：
+  • "审核这份文档 /path/to/xxx.docx"
+  • "批量审核 /path/to/月度材料.zip"
+  • "查看审核趋势"
+  • "这是什么类型的文档"
+
+  支持的报告风格:
+  • government — 正式公文，适合存档转送
+  • friendly — 口语化，带整改步骤和示例
+  • technical — 含字段路径、原始值、L1/L2/L3 层级
+
+# 可用工具列表
+tools:
+  - name: review_document
+    description: 单文档审核，返回 Markdown 报告
+  - name: review_batch
+    description: 批量审核 ZIP 包，返回总览报告
+  - name: get_trend_report
+    description: 基于历史记录生成趋势统计报告
+  - name: detect_document_type
+    description: 根据文件名识别文档类型
