@@ -366,7 +366,11 @@ python tools/md_rule_converter.py \
 
 ### 接入 MCP 智能体平台
 
-在 MCP Client（Claude Desktop / CoPaw / OpenClaw）配置中添加：
+v3.1 内置 MCP Server（`mcp_server.py`），通过 stdio JSON-RPC 协议通信，支持以下 4 个平台：
+
+**1. Claude Desktop**
+
+编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）：
 
 ```json
 {
@@ -379,7 +383,48 @@ python tools/md_rule_converter.py \
 }
 ```
 
-支持 4 个 MCP 工具：`review_document`、`review_batch`、`get_trend_report`、`detect_document_type`。
+重启 Claude Desktop 后即可在聊天中直接说"帮我审核这份文档"。
+
+**2. 小龙虾 OpenClaw**
+
+在 OpenClaw 配置文件的 `mcp.servers` 段中添加：
+
+```yaml
+mcp:
+  servers:
+    data-sharing-review:
+      command: python3
+      args:
+        - /absolute/path/to/mcp_server.py
+```
+
+重启网关：`clawdbot gateway restart`
+
+**3. 阿里 CoPaw**
+
+编辑 `~/.copaw/config.yaml`：
+
+```yaml
+mcp:
+  servers:
+    data-sharing-review:
+      command: python3
+      args:
+        - /absolute/path/to/mcp_server.py
+```
+
+启动：`copaw start`，然后在钉钉/飞书中 @CoPaw 使用。
+
+**支持的 MCP 工具**：
+
+| 工具名 | 功能 |
+|--------|------|
+| `review_document` | 单文档审核，返回 Markdown 报告 |
+| `review_batch` | 批量审核 ZIP 包 |
+| `get_trend_report` | 生成趋势统计报告 |
+| `detect_document_type` | 识别文档类型 |
+
+> 💡 零外部依赖：纯 Python 标准库实现，无需安装 `mcp` SDK。
 
 ---
 

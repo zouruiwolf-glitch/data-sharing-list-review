@@ -115,22 +115,87 @@ python review.py --input "月度材料.zip" --style friendly --output-dir ./repo
 - 各文档独立报告（`xxx-审核报告.md/docx`）
 - `批量审核总览报告.md` — 含汇总表 + **跨文档共性问题分析**（高频字段统计 + LLM 归纳）
 
-### 4.5 接入 AI 智能体平台（MCP Server）
+### 4.5 多场景部署方式
 
-v3.1 已内置 **MCP Server**（`mcp_server.py`），可直接接入 **小龙虾 OpenClaw / 阿里 CoPaw / Claude Desktop / Cursor** 等支持 MCP 协议的 AI 智能体平台。
+v3.1 支持 **四种部署形态**：IDE 开发、CLI 独立运行、AI 智能体接入（MCP）。
 
-**提供的 MCP 工具：**
+#### 场景一：IDE 开发环境
 
-| 工具名 | 功能 |
-|--------|------|
-| `review_document` | 单文档审核，返回 Markdown 报告 |
-| `review_batch` | 批量审核 ZIP 包，返回总览报告 + 各文档报告路径 |
-| `get_trend_report` | 基于历史记录生成趋势统计报告 |
-| `detect_document_type` | 根据文件名识别文档类型 |
+**VSCode**
 
-**配置示例（Claude Desktop）：**
+1. 打开项目文件夹
+2. 选择 Python 解释器（Python 3.9+）
+3. 安装依赖：`pip install -r requirements.txt`
+4. 调试配置（`.vscode/launch.json`）：
 
-编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）或对应平台路径：
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "review single",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/review.py",
+      "args": ["--input", "tests/fixtures/模拟文档-短篇幅-字段完整性问题.docx", "--style", "friendly"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "run tests",
+      "type": "python",
+      "request": "launch",
+      "module": "unittest",
+      "args": ["discover", "tests", "-v"],
+      "console": "integratedTerminal"
+    }
+  ]
+}
+```
+
+**PyCharm**
+
+1. `File → Open` 选择项目根目录
+2. `Settings → Project → Python Interpreter` 选择 3.9+
+3. 右键 `review.py` → `Run`（或配置 Run Configuration）
+
+---
+
+#### 场景二：CLI 独立部署（推荐生产环境）
+
+适合数据管理科审核员在本地电脑直接执行审核任务。
+
+```bash
+# 1. 克隆或下载项目
+cd data-sharing-list-review
+
+# 2. 安装依赖
+make install
+# 或：pip install -r requirements.txt
+
+# 3. 验证安装
+make test
+
+# 4. 开始审核
+python review.py --input "附件1-5：数据共享清单（试运行环节）.docx" --style government
+```
+
+**系统要求**：Python 3.9+，macOS / Linux / Windows 均可。
+
+---
+
+#### 场景三：Claude Desktop（MCP）
+
+适合已经在使用 Claude Desktop 的技术人员，通过聊天窗口直接发起审核。
+
+**部署步骤**：
+
+1. 确认 `mcp_server.py` 绝对路径（例如 `/Users/xxx/projects/data-sharing-list-review/mcp_server.py`）
+
+2. 编辑 Claude Desktop 配置文件：
+   - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+   - **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+3. 添加 MCP Server 配置：
 
 ```json
 {
@@ -143,29 +208,124 @@ v3.1 已内置 **MCP Server**（`mcp_server.py`），可直接接入 **小龙虾
 }
 ```
 
-**配置示例（阿里 CoPaw / 小龙虾 OpenClaw）：**
+4. 重启 Claude Desktop，左侧工具栏应出现 🔨 图标
 
-在对应平台的 MCP 配置或 Skills 配置中，添加：
+5. 在对话中直接使用：
+
+```
+请帮我审核 /Users/xxx/附件1-5：数据共享清单（试运行环节）.docx，用 friendly 风格
+```
+
+---
+
+#### 场景四：小龙虾 OpenClaw（MCP）
+
+适合通过 **OpenClaw** 生态接入，支持 CLI、Skills Hub、WebSocket 等多种方式。
+
+**部署步骤（CLI 方式）**：
+
+1. 安装 OpenClaw CLI：
+
+```bash
+npm i -g @xiachat/cli
+# 或：npm i -g clawdbot
+```
+
+2. 初始化并登录：
+
+```bash
+xiachat login
+# 或：clawdbot onboard
+```
+
+3. 在 OpenClaw 配置文件的 `mcp.servers` 段中添加：
 
 ```yaml
 mcp:
   servers:
     data-sharing-review:
       command: python3
-      args: [/absolute/path/to/mcp_server.py]
+      args:
+        - /absolute/path/to/mcp_server.py
 ```
 
-**使用方式（以 Claude 为例）：**
+4. 重启 OpenClaw 网关：
 
-配置完成后，在对话中直接说：
+```bash
+xiachat restart
+# 或：clawdbot gateway restart
+```
+
+5. 在 OpenClaw 聊天窗口中@机器人：
 
 ```
-请帮我审核 /Users/xxx/附件1-5：数据共享清单（试运行环节）.docx，用 friendly 风格
+@claw 帮我审核一下这个文档 /Users/xxx/xxx.docx
 ```
 
-AI 会自动调用 `review_document` 工具，在聊天窗口返回审核报告。
+> 📎 OpenClaw 支持 Skills Hub 一键导入，也可将 `mcp_server.py` 打包为 Skill 发布到社区。
 
-> 💡 零外部依赖：MCP Server 使用纯 Python 标准库实现 JSON-RPC 2.0 over stdio，无需安装额外的 `mcp` SDK。
+---
+
+#### 场景五：阿里 CoPaw（MCP）
+
+适合钉钉/飞书用户，通过 **CoPaw** 在群聊中直接发起审核。
+
+**部署步骤**：
+
+1. 安装 CoPaw：
+
+```bash
+pip install copaw
+# 或：curl -fsSL https://copaw.agentscope.io/install.sh | bash
+```
+
+2. 初始化配置：
+
+```bash
+copaw init --defaults
+# 按提示配置模型 API Key（通义千问 / DeepSeek / Kimi 均可）
+```
+
+3. 编辑 CoPaw MCP 配置文件（通常在 `~/.copaw/config.yaml`）：
+
+```yaml
+mcp:
+  servers:
+    data-sharing-review:
+      command: python3
+      args:
+        - /absolute/path/to/mcp_server.py
+```
+
+4. 启动 CoPaw：
+
+```bash
+copaw start
+# 或：copaw app
+```
+
+5. 在钉钉/飞书群聊中 @CoPaw：
+
+```
+@CoPaw 审核 /path/to/附件1-5：数据共享清单（试运行环节）.docx
+```
+
+> 📎 CoPaw 支持运行时 MCP 热插拔，新增工具无需重启服务。
+
+---
+
+#### MCP 工具清单
+
+以上四种 MCP 接入方式均支持以下 4 个工具：
+
+| 工具名 | 功能 | 典型用法 |
+|--------|------|---------|
+| `review_document` | 单文档审核，返回 Markdown 报告 | "审核这份文档，用 friendly 风格" |
+| `review_batch` | 批量审核 ZIP 包，返回总览报告 | "批量审核月度材料.zip" |
+| `get_trend_report` | 基于历史记录生成趋势统计报告 | "查看审核趋势" |
+| `detect_document_type` | 根据文件名识别文档类型 | "这是什么类型的文档" |
+
+> 💡 **零外部依赖**：MCP Server 使用纯 Python 标准库实现 JSON-RPC 2.0 over stdio，无需安装额外的 `mcp` SDK。
 
 ### 4.6 配置 LLM（可选）
 
