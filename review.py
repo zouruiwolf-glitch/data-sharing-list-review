@@ -17,7 +17,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from core.docx_exporter import markdown_to_docx
 from core.llm_client import BaseLLMClient, create_llm_client
@@ -119,27 +119,39 @@ def review_single(docx_path: Path, style: str = "government", llm_client: Option
 
 
 def review_batch(zip_path: Path, style: str, output_dir: Path, llm_client: Optional[BaseLLMClient] = None) -> List[Dict[str, Any]]:
-    """批量审核流程。"""
+    """批量审核流程（带进度提示）。"""
     tmp_dir = Path(tempfile.mkdtemp(prefix="review_batch_"))
     try:
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(tmp_dir)
 
-        results: List[Dict[str, Any]] = []
-        for file_path in sorted(tmp_dir.rglob("*")):
+        # 先统计符合条件的文档总数
+        all_files = list(tmp_dir.rglob("*"))
+        docx_files = []
+        for file_path in all_files:
             if file_path.suffix.lower() not in (".docx", ".doc"):
                 continue
             _, doc_type, extractor_cls = detect_document_type(file_path.name)
-            if not doc_type:
-                continue
-            if extractor_cls is None:
-                print(f"⚠️ 跳过尚未支持的文档: {file_path.name}", file=sys.stderr)
-                continue
+            if doc_type and extractor_cls is not None:
+                docx_files.append(file_path)
+
+        total = len(docx_files)
+        print(f"发现 {total} 个待审核文档")
+        if total == 0:
+            print("⚠️ 压缩包中未发现可识别的文档", file=sys.stderr)
+            return []
+
+        results: List[Dict[str, Any]] = []
+        for idx, file_path in enumerate(sorted(docx_files), 1):
+            print(f"[{idx}/{total}] 正在审核: {file_path.name}")
             try:
                 result = review_single(file_path, style=style, llm_client=llm_client)
                 results.append(result)
+                conclusion = result["conclusion"].replace("✅ ", "").replace("⚠️ ", "").replace("❌ ", "").strip()
+                issues_count = len(result["issues"])
+                print(f"    -> {conclusion}，发现 {issues_count} 个问题")
             except Exception as exc:
-                print(f"❌ 审核失败 [{file_path.name}]: {exc}", file=sys.stderr)
+                print(f"    -> ❌ 失败: {exc}", file=sys.stderr)
 
         return results
     finally:

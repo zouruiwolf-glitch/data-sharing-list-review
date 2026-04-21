@@ -142,6 +142,36 @@ class TestL1Range(unittest.TestCase):
         self.assertEqual(len(engine.execute({"num": "-1"})), 1)
         self.assertEqual(len(engine.execute({"num": "0"})), 0)
 
+    def test_lt(self):
+        engine = _make_engine({
+            "rules": [{"id": "R6", "name": "上限", "type": "range", "field_path": "num", "operator": "lt", "value": 100, "severity": "high", "message": "太大"}]
+        })
+        self.assertEqual(len(engine.execute({"num": "50"})), 0)
+        self.assertEqual(len(engine.execute({"num": "100"})), 1)
+
+    def test_lte(self):
+        engine = _make_engine({
+            "rules": [{"id": "R6", "name": "上限", "type": "range", "field_path": "num", "operator": "lte", "value": 100, "severity": "high", "message": "太大"}]
+        })
+        self.assertEqual(len(engine.execute({"num": "100"})), 0)
+        self.assertEqual(len(engine.execute({"num": "101"})), 1)
+
+    def test_eq(self):
+        engine = _make_engine({
+            "rules": [{"id": "R6", "name": "等于", "type": "range", "field_path": "num", "operator": "eq", "value": 10, "severity": "high", "message": "不等于10"}]
+        })
+        self.assertEqual(len(engine.execute({"num": "10"})), 0)
+        self.assertEqual(len(engine.execute({"num": "11"})), 1)
+
+    def test_ne(self):
+        engine = _make_engine({
+            "rules": [{"id": "R6", "name": "不等于", "type": "range", "field_path": "num", "operator": "ne", "value": 10, "severity": "high", "message": "等于10"}]
+        })
+        self.assertEqual(len(engine.execute({"num": "11"})), 0)
+        # 修复 bug 后应返回 1 个 issue（之前 bug 会返回 2 个）
+        issues = engine.execute({"num": "10"})
+        self.assertEqual(len(issues), 1)
+
 
 class TestL1Format(unittest.TestCase):
     def test_not_pure_number(self):

@@ -179,7 +179,6 @@ class RuleEngine:
                 issues.append(self._make_issue(rule, field_path, raw, ctx))
             elif op == "ne" and not (num != threshold):
                 issues.append(self._make_issue(rule, field_path, raw, ctx))
-                issues.append(self._make_issue(rule, field_path, raw, ctx))
         return issues
 
     # --- format ---------------------------------------------------------
