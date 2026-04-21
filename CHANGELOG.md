@@ -1,5 +1,79 @@
 # 数据共享清单审核 Skill 更新日志
 
+## v3.1.1 (2026-04-21) - 全面优化版
+
+v3.1.1 对项目进行全面优化，涵盖 **Bug修复、测试覆盖、代码重构、文档完善** 四个方面。
+
+### Bug 修复
+
+#### 1. `_l1_range` 重复添加 issue
+- **问题**：`rule_engine.py` 第182行 `ne` 操作符的 issue 被添加两次
+- **影响**：导致审核结果中同一问题重复出现
+- **修复**：删除重复的 `issues.append` 语句
+
+#### 2. `Optional` 类型导入缺失
+- **问题**：`review.py` 使用 `Optional` 类型注解但未导入
+- **影响**：类型检查工具（mypy/pyright）会报错
+- **修复**：补充 `from typing import Any, Dict, List, Optional, Tuple`
+
+### 测试覆盖（54 → 136 个测试）
+
+#### 新增测试文件
+| 文件 | 测试内容 | 用例数 |
+|------|----------|--------|
+| `test_parser.py` | Parser 单元测试 | 14 |
+| `test_quality_checker.py` | Quality checker 测试 | 16 |
+| `test_report_generator.py` | Report generator 测试 | 19 |
+| `test_edge_cases.py` | 边界情况测试 | 12 |
+
+#### 补充测试
+- L1 range 规则 `lt/lte/eq/ne` 操作符测试（补充 4 个）
+
+### 用户体验
+
+#### 1. 批量审核进度提示
+```bash
+发现 5 个待审核文档
+[1/5] 正在审核: 附件1-1.docx
+    -> 不通过，发现 3 个问题
+[2/5] 正在审核: 附件1-2.docx
+    -> 通过，发现 0 个问题
+...
+```
+
+#### 2. 错误信息分类
+新增 `core/exceptions.py`，区分用户错误和程序错误：
+- 用户错误：文件不存在、文档损坏、类型无法识别
+- 程序错误：解析失败、规则文件缺失
+
+### 代码重构
+
+#### MCP Server 模块拆分
+将 `mcp_server.py`（347行）拆分为模块化结构：
+```
+core/mcp/
+├── __init__.py     # 模块入口
+├── protocol.py     # JSON-RPC 协议处理
+├── handlers.py     # 工具执行逻辑
+├── tools.py        # 工具定义 JSON Schema
+```
+`mcp_server.py` 简化为 40 行主入口。
+
+### 文档完善
+
+#### API 文档
+| 文档 | 内容 |
+|------|------|
+| `docs/api/rule_engine.md` | 规则引擎 API、三层模型、规则 JSON 格式 |
+| `docs/api/parser.md` | Parser API、文本标准化、表格提取 |
+
+#### 开发指南
+| 文档 | 内容 |
+|------|------|
+| `docs/guides/testing.md` | 测试框架、命名规范、测试模板 |
+
+---
+
 ## v3.1.0 (2026-04-17) - 平台扩展版
 
 v3.1 在 v3.0 规则引擎平台基础上，新增 **MCP Server 适配**、**模拟文档识别**、**批量输出目录修复**，让审核能力可接入 AI 智能体生态。

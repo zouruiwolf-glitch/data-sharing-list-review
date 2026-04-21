@@ -1,14 +1,14 @@
 # 数据共享清单智能审核系统
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Tests-54%20passed-brightgreen)](tests/)
-[![Version](https://img.shields.io/badge/Version-v3.1.0-orange)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/Tests-136%20passed-brightgreen)](tests/)
+[![Version](https://img.shields.io/badge/Version-v3.1.1-orange)](CHANGELOG.md)
 
 📋 **政务数据源头治理工具集**
 
 自动识别、提取并审核数据共享清单材料，基于**规则引擎（L1/L2/L3 三层执行模型）**输出结构化审核报告（Markdown + Word）。
 
-> **版本**：v3.1.0 | [CHANGELOG](CHANGELOG.md) | [项目结构与技术文档](PROJECT_STRUCTURE.md)
+> **版本**：v3.1.1 | [CHANGELOG](CHANGELOG.md) | [项目结构与技术文档](PROJECT_STRUCTURE.md)
 
 ---
 
@@ -44,7 +44,7 @@ data-sharing-list-review/
 ├── core/                  # 🏗️ 平台层（解析器、规则引擎、报告生成器、LLM 客户端）
 ├── extractors/            # 🔌 提取器插件（5 个文档类型）
 ├── rules/                 # 📋 结构化规则配置（JSON，61 条规则）
-├── tests/                 # 🧪 自动化测试（54 个用例）
+├── tests/                 # 🧪 自动化测试（136 个用例）
 │   └── fixtures/          #    测试固件（模拟文档）
 ├── docs/                  # 📚 文档中心（PRD、SKILL、审核要点、设计文档）
 ├── scripts/               # 📁 v2.5 兼容脚本

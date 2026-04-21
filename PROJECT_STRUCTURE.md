@@ -2,8 +2,8 @@
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-54%20passed-brightgreen)](tests/)
-[![Version](https://img.shields.io/badge/Version-v3.1.0-orange)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/Tests-136%20passed-brightgreen)](tests/)
+[![Version](https://img.shields.io/badge/Version-v3.1.1-orange)](CHANGELOG.md)
 
 > 政务数据源头治理工具集。自动识别、提取并审核数据共享清单材料，基于规则引擎（L1/L2/L3 三层执行模型）输出结构化审核报告（Markdown + Word）。
 
@@ -111,7 +111,13 @@ data-sharing-list-review/
 │   ├── batch_analyzer.py       #   批量跨文档共性问题分析 + LLM 归纳
 │   ├── audit_logger.py         #   审核记录持久化（JSONL 格式）
 │   ├── docx_exporter.py        #   Markdown → Word 导出封装
-│   └── llm_client.py           #   LLM 客户端（Mock + OpenAI 兼容 API）
+│   ├── llm_client.py           #   LLM 客户端（Mock + OpenAI 兼容 API）
+│   ├── exceptions.py           #   错误分类模块（用户错误 vs 程序错误）
+│   └── mcp/                    #   MCP Server 模块（JSON-RPC 协议）
+│       ├── __init__.py         #     模块入口
+│       ├── protocol.py         #     JSON-RPC 2.0 协议处理
+│       ├── handlers.py         #     工具执行逻辑
+│       └── tools.py            #     工具定义 JSON Schema
 │
 ├── extractors/                 # 🔌 提取器插件层（5 个文档类型）
 │   ├── __init__.py
@@ -128,9 +134,13 @@ data-sharing-list-review/
 │   ├── 4-data-share-primary-acceptance.json
 │   └── 5-data-share-pilot-run.json
 │
-├── tests/                      # 🧪 自动化测试（unittest，54 个用例）
+├── tests/                      # 🧪 自动化测试（unittest，136 个用例）
 │   ├── fixtures/               #   测试固件（7 份模拟 docx）
 │   ├── test_rule_engine.py     #   规则引擎单元测试（L1/L2/L3）
+│   ├── test_parser.py          #   Parser 单元测试
+│   ├── test_quality_checker.py #   质量检查测试
+│   ├── test_report_generator.py    #   报告生成器测试
+│   ├── test_edge_cases.py      #   边界情况测试
 │   ├── test_integration.py     #   端到端集成测试（5 个文档类型）
 │   ├── test_llm_client.py      #   LLM 客户端测试
 │   ├── test_llm_integration.py #   LLM + 规则引擎集成测试
@@ -142,7 +152,12 @@ data-sharing-list-review/
 │   ├── SKILL.md                #   Skill 使用说明
 │   ├── 产品规划.md              #   产品规划与路线图
 │   ├── refrences/              #   审核要点参考（Markdown 格式，5 份）
-│   └── design/                 #   设计文档（Word 样式规范等）
+│   ├── design/                 #   设计文档（Word 样式规范等）
+│   ├── api/                    #   API 文档
+│   │   ├── rule_engine.md      #     规则引擎 API
+│   │   └── parser.md           #     Parser API
+│   └── guides/                 #   开发指南
+│       └── testing.md          #     测试编写指南
 │
 ├── scripts/                    # 📁 v2.5 遗留脚本（兼容保留）
 │   ├── 1-5-*.py                #   原始提取脚本
@@ -172,6 +187,8 @@ data-sharing-list-review/
 | `audit_logger.py` | 以 JSONL 格式持久化审核记录，支持趋势统计报告生成 | 追加写 + 聚合 |
 | `docx_exporter.py` | 将 Markdown 报告转换为政府公文格式 Word | 子进程调用 |
 | `llm_client.py` | 抽象 LLM 调用，`MockLLMClient`（离线）/ `OpenAICompatibleLLMClient`（在线） | `urllib` 标准库 |
+| `exceptions.py` | 错误分类：区分用户错误（输入问题）和程序错误（内部异常） | 异常类继承 |
+| `mcp/` | MCP Server 模块，JSON-RPC 2.0 over stdio 协议实现 | 纯标准库 |
 
 ### `extractors/` — 提取器插件层
 
@@ -220,7 +237,11 @@ class PilotRunExtractor(BaseExtractor):
 
 | 测试文件 | 覆盖范围 | 用例数 |
 |---------|---------|--------|
-| `test_rule_engine.py` | L1 各规则类型（必填/枚举/范围/正则/条件等） | ~20 |
+| `test_rule_engine.py` | L1 各规则类型（必填/枚举/范围/正则/条件等） | ~25 |
+| `test_parser.py` | Parser 文本标准化、表格提取、异常处理 | ~14 |
+| `test_quality_checker.py` | 质量检查评分、等级判定、字段验证 | ~16 |
+| `test_report_generator.py` | 三种风格报告生成、结论判定 | ~19 |
+| `test_edge_cases.py` | 边界情况（空文档、损坏文档、大文档） | ~12 |
 | `test_integration.py` | 5 个文档类型的端到端流程 | ~7 |
 | `test_llm_client.py` | MockLLM / OpenAICompatibleLLM / 工厂函数 | ~5 |
 | `test_llm_integration.py` | L2 敏感词复核 + L3 语义判断 | ~4 |
@@ -238,6 +259,9 @@ class PilotRunExtractor(BaseExtractor):
 | `产品规划.md` | 产品愿景、用户画像、竞品分析、迭代节奏 |
 | `refrences/*.md` | 5 份审核要点原文（Markdown 格式，可直接编辑） |
 | `design/*.md` | Word 样式规范说明、格式优化对比 |
+| `api/rule_engine.md` | 规则引擎 API 文档（三层模型、规则 JSON 格式） |
+| `api/parser.md` | Parser API 文档（文本标准化、表格提取） |
+| `guides/testing.md` | 测试编写指南（命名规范、测试模板） |
 
 ### `scripts/` — v2.5 兼容层
 
